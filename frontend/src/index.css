@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --color-primary: #4F46E5;
+  --color-primary-hover: #4338CA;
+  --color-primary-soft: #EEF2FF;
+  --color-secondary: #111827;
+  --color-canvas: #F9FAFB;
+  --color-surface: #FFFFFF;
+  --color-ink: #1F2937;
+  --color-muted: #6B7280;
+  --color-success: #16A34A;
+  --color-error: #DC2626;
+}
+
+:root {
+  --sk-primary: #4F46E5;
+  --sk-secondary: #111827;
+  --sk-bg: #F9FAFB;
+  --sk-surface: #FFFFFF;
+  --sk-text: #1F2937;
+  --sk-muted: #6B7280;
+  --sk-success: #16A34A;
+  --sk-error: #DC2626;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--sk-bg);
+    color: var(--sk-text);
+    scroll-behavior: smooth;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+}
