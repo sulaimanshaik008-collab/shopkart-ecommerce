@@ -28,3 +28,8 @@ shopkart:
   gateway:
     provider: RAZORPAY
     mode: SANDBOX
+  rate-limit:
+    auth:
+      enabled: true
+      max-requests: 200
+      window-seconds: 60

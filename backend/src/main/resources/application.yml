@@ -58,3 +58,8 @@ shopkart:
     api-key: ${COURIER_API_KEY:}
     api-secret: ${COURIER_API_SECRET:}
     webhook-secret: ${COURIER_WEBHOOK_SECRET:}
+  rate-limit:
+    auth:
+      enabled: ${AUTH_RATE_LIMIT_ENABLED:true}
+      max-requests: ${AUTH_RATE_LIMIT_MAX:20}
+      window-seconds: ${AUTH_RATE_LIMIT_WINDOW_SECONDS:60}
