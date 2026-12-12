@@ -45,12 +45,12 @@
 3. **SMTP & Webhook Secrets Hygiene**:
    - `SMTP_HOST`/`SMTP_USERNAME`/`SMTP_PASSWORD` and gateway secrets load exclusively from environment variables (`SKIPPED_UNCONFIGURED` when unset; optional strict startup guard via `EMAIL_REQUIRE_SMTP=true`); configure authenticated TLS SMTP before enabling live emails.
 4. **Rate Limiting & Brute-Force Protection**:
-   - No API rate limiting (`Bucket4j` / WAF / reverse-proxy rate limits) is configured on `/api/v1/auth/login` or `/register` at the Spring Boot layer; enable reverse-proxy/CDN rate limiting in production.
+   - `AuthRateLimitFilter` enforces a per-IP sliding-window limit on `POST /api/v1/auth/login` and `/api/v1/auth/register` (`AUTH_RATE_LIMIT_MAX=20` per `AUTH_RATE_LIMIT_WINDOW_SECONDS=60` by default, returning HTTP `429` + `Retry-After`). Combine this in-memory limiter with edge/WAF rate limiting (e.g., Cloudflare/Render) in multi-instance production.
 5. **Seeded Admin Hash**:
    - `database/seed.sql` uses a placeholder hash for `admin@shopkart-demo.example`. Never import `seed.sql` into production; provision real administrator accounts with strong, unique passwords.
-6. **Migration & Backup Governance (Phase 7.1–7.3)**:
-   - `V007_1`, `V007_5`, and `V007_6` are non-idempotent `ALTER TABLE` scripts and no Flyway/Liquibase schema history table exists. Pre-change `mysqldump` procedures are documented in `docs/BACKUP_AND_RECOVERY.md` (dump integrity verified in Phase 7.3 against isolated `shopkart_phase7_test`); always verify a restore before any live `shopkart_db` change.
-7. **Automated Dependency Vulnerability Scanning**:
-   - Frontend `npm audit --omit=dev` and `npm audit` reported **`0 vulnerabilities`** (`2026-12-12`). Backend OWASP dependency-check / Snyk scanning and CI secret scanning (`gitleaks`) are not installed locally and should run in CI before public launch. Also note `ShopKart` is not initialized as a `.git` repository locally.
+6. **Migration & Backup Governance (Phase 7.1–7.4)**:
+   - `V007_1`, `V007_5`, and `V007_6` are non-idempotent `ALTER TABLE` scripts and no Flyway/Liquibase schema history table exists. Pre-change `mysqldump` procedures are documented in `docs/BACKUP_AND_RECOVERY.md` (with `shopkart_db` backup + isolated restore verified in Phase 7.4); always verify a restore before any live `shopkart_db` change.
+7. **Automated Dependency Vulnerability & CI Scanning**:
+   - Frontend `npm audit --omit=dev` and `npm audit` reported **`0 vulnerabilities`** (`2026-12-12`). GitHub Actions workflow `.github/workflows/ci.yml` executes Maven H2 tests, Vitest, TypeScript checks, Vite production builds, and `npm audit --omit=dev`; adding OWASP dependency-check and `gitleaks` jobs is recommended before public production traffic.
 8. **Public HTTPS Deployment Pending**:
    - TLS termination and cloud firewall isolation (private MySQL subnet, no `0.0.0.0/0` DB port exposure) must be configured on the chosen cloud hosting providers (`docs/DEPLOYMENT.md`).

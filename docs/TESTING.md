@@ -36,6 +36,7 @@ mvn clean package -B
 - **GatewayReadinessTest**: Production `LIVE` mode fail-closed check (never silently falls back to `SANDBOX_RAZORPAY`), paise conversion, sandbox HMAC verification, and refund simulation.
 - **EmailTemplateAndReadinessTest**: `EMAIL_REQUIRE_SMTP=true` strict validation, `SKIPPED_UNCONFIGURED` status guarantee when unconfigured, and all 9 HTML/plain-text email templates + XSS escaping + INR formatting.
 - **CourierProviderTest**: `ManualAdminCourierProvider` defaults (`MANUAL_ADMIN`, no fabricated live tracking) and `CourierProperties.isLiveConfigured()` guard.
+- **AuthRateLimitFilterTest**: Verifies per-IP `POST /api/v1/auth/login` & `/register` burst throttling (`429 Too Many Requests` + `Retry-After`) while keeping distinct IPs and catalog `GET` traffic unaffected.
 
 ---
 
@@ -56,6 +57,8 @@ npm run build
 - **`src/test/CatalogCartWishlist.test.tsx`**: `productService.filterProducts` search/category/inStock/sort/pagination, guest `CartContext` INR shipping (`₹99` vs free >= `₹999`), `18%` GST, stock-limit guard, `WishlistContext` `localStorage` persistence.
 - **`src/test/CheckoutAndAccount.test.tsx`**: `CheckoutPage` saved address loading, custom address validation blocking `placeOrder`, gateway checkout failure + retry + sandbox verified completion, and `AccountPage` order details modal with manual tracking timeline, cancellation submission, and notification log.
 - **`src/test/Phase7ReviewsAndModeration.test.tsx`**: `ProductDetailsPage` customer review submission into `PENDING` moderation, `AdminReviewsPage` approval flow, and `AdminOrdersPage` cancellation request approval.
+- **`src/test/ResilienceAndNotFound.test.tsx`**: React `ErrorBoundary` render-error recovery and `NotFoundPage` 404 navigation links for unmatched routes.
+- **`src/test/AdminUiManagement.test.tsx`**: `AdminProductsPage` duplicate SKU (`409`) handling + create flow, `AdminCategoriesPage` create flow, and `AdminInventoryPage` live stock adjustment modal.
 
 ---
 

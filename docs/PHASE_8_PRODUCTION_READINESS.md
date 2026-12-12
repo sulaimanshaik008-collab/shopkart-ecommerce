@@ -32,8 +32,8 @@ Think of **Phase 8** as doing a final pre-flight checklist before launching an a
 
 | Severity | Finding | Current Mitigation & Recommended Action |
 | --- | --- | --- |
-| **High** | **No Application-Layer Rate Limiting / Brute-Force Protection** on `POST /api/v1/auth/login` & `/register` | Enable Cloudflare / Render / WAF rate limiting in front of `/api/v1/auth/**` before public traffic, and consider adding Bucket4j / lockouts in a future hardening phase. |
-| **High** | **No Git Repository, Automated CI Pipeline, or Container Runtime Verification Locally** | `ShopKart` has no `.git` folder and Docker Desktop / WSL 2 are not installed locally, leaving container builds unverified and CI checks manual until initialized cleanly. |
+| **Medium** | **In-Memory Single-Node Auth Rate Limiting Only** on `POST /api/v1/auth/login` & `/register` | `AuthRateLimitFilter` enforces per-IP sliding-window limits (`20` req/`60` s, HTTP `429` + `Retry-After`) in memory; pair with edge/WAF rate limits when scaling beyond one backend container. |
+| **High** | **No Local Container Runtime Verification Yet** | Git + `.github/workflows/ci.yml` are active (`https://github.com/sulaimanshaik008-collab/shopkart-ecommerce`), while Docker Desktop / WSL 2 are not installed locally, leaving container builds unverified until Docker runs. |
 | **Medium** | **JWT Stored in Browser `localStorage`** (`tokenStorage.ts`) | Mitigated by React's automatic JSX escaping and zero `dangerouslySetInnerHTML` usage; plan an `HttpOnly; Secure; SameSite` cookie migration for stricter XSS defense. |
 | **Medium** | **Manual Schema Migrations Without Flyway/Liquibase History Table** | `V007_1`–`V007_6` are additive scripts tested on `shopkart_phase7_test`; run them once in strict version order (`V007_1` to `V007_6`) on a fresh production database after backup. |
 | **Medium** | **`CorsConfig` / `SecurityConfig` Apply CORS Rules to `/api/v1/**` Only** | Fine for API calls; ensure `CORS_ALLOWED_ORIGINS` matches your exact Vercel HTTPS origin (`https://your-app.vercel.app`, no trailing slash). Never use `*`. |
@@ -51,18 +51,11 @@ Think of **Phase 8** as doing a final pre-flight checklist before launching an a
 
 ---
 
-## 5. Safe Git & CI/CD Proposal (Do Not Auto-Publish)
+## 5. Git & CI Verification Status
 
-Since `ShopKart` is not yet a Git repository:
-1. Review `.gitignore` first (already excludes `.env`, `.env.*`, `!.env.example`, `backups/`, `*backup*.sql`, `node_modules/`, `target/`, `dist/`).
-2. Run manually only when ready:
-   ```bash
-   git init -b main
-   git status          # Confirm ZERO .env files or backups/*.sql appear
-   git add .
-   git commit -m "Initial ShopKart production-ready baseline"
-   ```
-3. Recommended `.github/workflows/ci.yml` gates (CI checks only—never auto-deploy to production without an approved environment review):
-   - **Backend job**: Java 21 + `mvn clean test -B` + `mvn package -DskipTests -B`.
-   - **Frontend job**: Node 22 + `npm ci` + `npm run typecheck` + `npm test` + `npm run build` + `npm audit --omit=dev`.
-   - **Security job**: Secret scanning (`gitleaks`) + dependency vulnerability scan before merging into `main`.
+1. **Repository Initialized & Pushed**: Local `main` is synchronized cleanly with public repository `https://github.com/sulaimanshaik008-collab/shopkart-ecommerce`. `.gitignore` excludes `.env`, `.env.*` (`!.env.example`), `backups/`, `*backup*.sql`, `node_modules/`, `target/`, and `dist/`.
+2. **CI Workflow Active ([.github/workflows/ci.yml](file:///C:/Users/moham/.gemini/antigravity/scratch/ShopKart/.github/workflows/ci.yml))**:
+   - **Backend job (`backend-verify`)**: Java 21 + `mvn -B clean test package -DskipTests=false` (`31` tests including `AuthRateLimitFilterTest`).
+   - **Frontend job (`frontend-verify`)**: Node 22 + `npm ci` + `npm run typecheck` + `npm test` (`18` tests) + `npm run build` + `npm audit --omit=dev`.
+   - **No Auto-Publish**: CI validates builds cleanly without automatically publishing to cloud hosting without human approval.
+   - **Recommended Additional CI Job**: Add OWASP dependency-check and `gitleaks` secret scanning before production go-live.

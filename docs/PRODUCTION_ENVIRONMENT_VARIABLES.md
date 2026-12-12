@@ -53,6 +53,13 @@ Bound in [application-prod.yml](file:///C:/Users/moham/.gemini/antigravity/scrat
 | `COURIER_PROVIDER` | `MANUAL_ADMIN` | `MANUAL_ADMIN` | Keeps manual admin tracking active until a future courier adapter is wired |
 | `COURIER_API_BASE_URL` / `COURIER_API_KEY` / `COURIER_API_SECRET` / `COURIER_WEBHOOK_SECRET` | `""` | `""` | Reserved environment variables for future courier API implementations |
 
+### Auth Rate Limiting
+| Variable | Example / Format | Default in `prod` | Purpose |
+| --- | --- | --- | --- |
+| `AUTH_RATE_LIMIT_ENABLED` | `true` | `true` | Enables per-IP rate limiting filter on `/api/v1/auth/login` and `/register` |
+| `AUTH_RATE_LIMIT_MAX` | `20` | `20` | Maximum auth POST attempts per IP within the window |
+| `AUTH_RATE_LIMIT_WINDOW_SECONDS` | `60` | `60` | Sliding window duration in seconds before counter resets |
+
 ---
 
 ## 2. Frontend Build Environment Variables (Vercel / Docker Build Args)
