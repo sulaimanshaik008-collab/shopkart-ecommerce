@@ -1,12 +1,12 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { CartProvider } from './contexts/CartContext';
 import { WishlistProvider } from './contexts/WishlistContext';
 import { AuthProvider } from './contexts/AuthContext';
 import { StoreDataProvider } from './contexts/StoreDataContext';
 import { CustomerLayout } from './layouts/CustomerLayout';
 import { AdminLayout } from './layouts/AdminLayout';
-import { AdminRoute, ProtectedRoute } from './components/common';
+import { AdminRoute, ErrorBoundary, ProtectedRoute } from './components/common';
 import { HomePage } from './pages/customer/HomePage';
 import { ProductsPage } from './pages/customer/ProductsPage';
 import { ProductDetailsPage } from './pages/customer/ProductDetailsPage';
@@ -16,6 +16,7 @@ import { CheckoutPage } from './pages/customer/CheckoutPage';
 import { LoginPage } from './pages/customer/LoginPage';
 import { RegisterPage } from './pages/customer/RegisterPage';
 import { AccountPage } from './pages/customer/AccountPage';
+import { NotFoundPage } from './pages/customer/NotFoundPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminProductsPage } from './pages/admin/AdminProductsPage';
 import { AdminCategoriesPage } from './pages/admin/AdminCategoriesPage';
@@ -43,66 +44,67 @@ const ScrollManager: React.FC = () => {
 
 export const App: React.FC = () => {
   return (
-    <BrowserRouter>
-      <StoreDataProvider>
-        <AuthProvider>
-          <WishlistProvider>
-            <CartProvider>
-              <ScrollManager />
-              <Routes>
-                {/* Customer Shopping Website */}
-                <Route element={<CustomerLayout />}>
-                  <Route path="/" element={<HomePage />} />
-                  <Route path="/products" element={<ProductsPage />} />
-                  <Route path="/products/:id" element={<ProductDetailsPage />} />
-                  <Route path="/cart" element={<CartPage />} />
-                  <Route path="/wishlist" element={<WishlistPage />} />
-                  <Route
-                    path="/checkout"
-                    element={
-                      <ProtectedRoute>
-                        <CheckoutPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route path="/login" element={<LoginPage />} />
-                  <Route path="/register" element={<RegisterPage />} />
-                  <Route
-                    path="/account"
-                    element={
-                      <ProtectedRoute>
-                        <AccountPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                </Route>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <StoreDataProvider>
+          <AuthProvider>
+            <WishlistProvider>
+              <CartProvider>
+                <ScrollManager />
+                <Routes>
+                  {/* Customer Shopping Website */}
+                  <Route element={<CustomerLayout />}>
+                    <Route path="/" element={<HomePage />} />
+                    <Route path="/products" element={<ProductsPage />} />
+                    <Route path="/products/:id" element={<ProductDetailsPage />} />
+                    <Route path="/cart" element={<CartPage />} />
+                    <Route path="/wishlist" element={<WishlistPage />} />
+                    <Route
+                      path="/checkout"
+                      element={
+                        <ProtectedRoute>
+                          <CheckoutPage />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/register" element={<RegisterPage />} />
+                    <Route
+                      path="/account"
+                      element={
+                        <ProtectedRoute>
+                          <AccountPage />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route path="*" element={<NotFoundPage />} />
+                  </Route>
 
-                {/* Admin Management Dashboard */}
-                <Route
-                  path="/admin"
-                  element={
-                    <AdminRoute>
-                      <AdminLayout />
-                    </AdminRoute>
-                  }
-                >
-                  <Route index element={<AdminDashboardPage />} />
-                  <Route path="products" element={<AdminProductsPage />} />
-                  <Route path="categories" element={<AdminCategoriesPage />} />
-                  <Route path="orders" element={<AdminOrdersPage />} />
-                  <Route path="reviews" element={<AdminReviewsPage />} />
-                  <Route path="customers" element={<AdminCustomersPage />} />
-                  <Route path="inventory" element={<AdminInventoryPage />} />
-                </Route>
-
-                {/* Fallback */}
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </CartProvider>
-          </WishlistProvider>
-        </AuthProvider>
-      </StoreDataProvider>
-    </BrowserRouter>
+                  {/* Admin Management Dashboard */}
+                  <Route
+                    path="/admin"
+                    element={
+                      <AdminRoute>
+                        <AdminLayout />
+                      </AdminRoute>
+                    }
+                  >
+                    <Route index element={<AdminDashboardPage />} />
+                    <Route path="products" element={<AdminProductsPage />} />
+                    <Route path="categories" element={<AdminCategoriesPage />} />
+                    <Route path="orders" element={<AdminOrdersPage />} />
+                    <Route path="reviews" element={<AdminReviewsPage />} />
+                    <Route path="customers" element={<AdminCustomersPage />} />
+                    <Route path="inventory" element={<AdminInventoryPage />} />
+                    <Route path="*" element={<NotFoundPage />} />
+                  </Route>
+                </Routes>
+              </CartProvider>
+            </WishlistProvider>
+          </AuthProvider>
+        </StoreDataProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 };
 
