@@ -31,21 +31,26 @@ function normalizeSort(raw: string | null): NonNullable<ProductFilterParams['sor
   return 'featured';
 }
 
+function normalizePage(raw: string | null): number {
+  const parsed = raw ? Number(raw) : 1;
+  return Number.isInteger(parsed) && parsed >= 1 ? parsed : 1;
+}
+
 export const ProductsPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { categories, categoriesLoading, categoriesError, reloadCatalog } = useStoreData();
 
   const [search, setSearch] = useState(searchParams.get('search') || '');
   const [categoryId, setCategoryId] = useState(searchParams.get('category') || 'all');
-  const [minPrice, setMinPrice] = useState('');
-  const [maxPrice, setMaxPrice] = useState('');
+  const [minPrice, setMinPrice] = useState(searchParams.get('minPrice') || '');
+  const [maxPrice, setMaxPrice] = useState(searchParams.get('maxPrice') || '');
   const [inStockOnly, setInStockOnly] = useState(
     searchParams.get('inStock') === 'true'
   );
   const [sortBy, setSortBy] = useState<NonNullable<ProductFilterParams['sortBy']>>(
     normalizeSort(searchParams.get('sort'))
   );
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(() => normalizePage(searchParams.get('page')));
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const [result, setResult] = useState<PaginatedResult<Product>>({
@@ -60,31 +65,42 @@ export const ProductsPage: React.FC = () => {
 
   const debouncedSearch = useDebounce(search, 250);
   const requestSeqRef = useRef(0);
+  const lastWrittenQueryRef = useRef<string | null>(null);
 
-  // Sync URL query updates from external Navbar/HeroBanner clicks
+  // Sync URL query updates from external Navbar/HeroBanner clicks or browser history
   useEffect(() => {
-    const urlSearch = searchParams.get('search');
-    const urlCat = searchParams.get('category');
-    const urlSort = searchParams.get('sort');
-    const urlInStock = searchParams.get('inStock');
+    const rawQuery = searchParams.toString();
+    if (rawQuery === lastWrittenQueryRef.current) {
+      lastWrittenQueryRef.current = null;
+      return;
+    }
 
-    if (urlSearch !== null) {
-      setSearch(urlSearch);
-      setPage(1);
-    }
-    if (urlCat !== null) {
-      setCategoryId(urlCat);
-      setPage(1);
-    }
-    if (urlSort !== null) {
-      setSortBy(normalizeSort(urlSort));
-      setPage(1);
-    }
-    if (urlInStock !== null) {
-      setInStockOnly(urlInStock === 'true');
-      setPage(1);
-    }
+    setSearch(searchParams.get('search') || '');
+    setCategoryId(searchParams.get('category') || 'all');
+    setMinPrice(searchParams.get('minPrice') || '');
+    setMaxPrice(searchParams.get('maxPrice') || '');
+    setInStockOnly(searchParams.get('inStock') === 'true');
+    setSortBy(normalizeSort(searchParams.get('sort')));
+    setPage(normalizePage(searchParams.get('page')));
   }, [searchParams]);
+
+  // Persist active catalog filters and page number back into URL query params
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (debouncedSearch.trim()) next.set('search', debouncedSearch.trim());
+    if (categoryId && categoryId !== 'all') next.set('category', categoryId);
+    if (minPrice.trim()) next.set('minPrice', minPrice.trim());
+    if (maxPrice.trim()) next.set('maxPrice', maxPrice.trim());
+    if (inStockOnly) next.set('inStock', 'true');
+    if (sortBy !== 'featured') next.set('sort', sortBy);
+    if (page > 1) next.set('page', String(page));
+
+    const nextQuery = next.toString();
+    if (nextQuery !== searchParams.toString()) {
+      lastWrittenQueryRef.current = nextQuery;
+      setSearchParams(next, { replace: true });
+    }
+  }, [debouncedSearch, categoryId, minPrice, maxPrice, inStockOnly, sortBy, page, searchParams, setSearchParams]);
 
   // Resolve slug-based category query values if any link passed a slug instead of numeric ID
   const resolvedCategoryId = React.useMemo(() => {

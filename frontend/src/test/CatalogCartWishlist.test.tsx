@@ -1,14 +1,15 @@
 import '@testing-library/jest-dom/vitest';
 import React from 'react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthContext, AuthContextValue } from '../contexts/AuthContext';
 import { CartProvider } from '../contexts/CartContext';
 import { WishlistProvider } from '../contexts/WishlistContext';
 import { StoreDataContext, StoreDataContextValue } from '../contexts/StoreDataContext';
 import { useCart } from '../hooks/useCart';
 import { useWishlist } from '../hooks/useWishlist';
+import { ProductsPage } from '../pages/customer/ProductsPage';
 import { productService } from '../services/productService';
 import { INITIAL_PRODUCTS } from '../data/products';
 import { INITIAL_CATEGORIES } from '../data/categories';
@@ -211,5 +212,45 @@ describe('Product filtering, Guest Cart calculations, and Wishlist', () => {
     await waitFor(() => {
       expect(screen.getByTestId('wishlist')).toHaveTextContent('');
     });
+  });
+
+  it('restores price filters and page number from catalog URL query parameters', async () => {
+    const getProductsSpy = vi.spyOn(productService, 'getProducts').mockResolvedValue({
+      items: [TEST_PRODUCTS[0]],
+      totalItems: 1,
+      currentPage: 2,
+      totalPages: 2,
+      pageSize: 8,
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/products?minPrice=500&maxPrice=2500&page=2']}>
+        <StoreDataContext.Provider value={mockStoreValue}>
+          <AuthContext.Provider value={guestAuthValue}>
+            <WishlistProvider>
+              <CartProvider>
+                <Routes>
+                  <Route path="/products" element={<ProductsPage />} />
+                </Routes>
+              </CartProvider>
+            </WishlistProvider>
+          </AuthContext.Provider>
+        </StoreDataContext.Provider>
+      </MemoryRouter>
+    );
+
+    await waitFor(() =>
+      expect(getProductsSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          minPrice: 500,
+          maxPrice: 2500,
+          page: 2,
+        })
+      )
+    );
+
+    expect(screen.getAllByLabelText('Minimum price')[0]).toHaveValue(500);
+    expect(screen.getAllByLabelText('Maximum price')[0]).toHaveValue(2500);
+    getProductsSpy.mockRestore();
   });
 });
