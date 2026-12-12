@@ -66,7 +66,9 @@ const sampleProduct: Product = {
   lowStockThreshold: 10,
   stockStatus: 'LOW_STOCK',
   images: ['https://example.com/p1.jpg'],
+  specifications: [],
   isActive: true,
+  createdAt: '2026-12-12T00:00:00Z',
 };
 
 function createStoreValue(): StoreDataContextValue {
@@ -87,8 +89,8 @@ function createStoreValue(): StoreDataContextValue {
     addCategory: vi.fn(),
     updateCategory: vi.fn(),
     deleteCategory: vi.fn(),
-    placeOrder: vi.fn(),
     updateOrderStatus: vi.fn(),
+    placeDemoOrder: vi.fn(),
   };
 }
 
@@ -98,19 +100,19 @@ describe('Admin Product, Category, and Inventory Management UI', () => {
     vi.mocked(categoryService.getCategories).mockResolvedValue([sampleCategory]);
     vi.mocked(productService.getProducts).mockResolvedValue({
       items: [sampleProduct],
-      page: 1,
+      currentPage: 1,
       pageSize: 10,
       totalItems: 1,
       totalPages: 1,
     });
     vi.mocked(adminService.getLowStockInventory).mockResolvedValue([
       {
+        id: '1',
         productId: '101',
         productName: 'Noise Cancelling Earbuds',
         sku: 'SK-ADM-101',
         quantityOnHand: 4,
         reservedQuantity: 0,
-        availableQuantity: 4,
         lowStockThreshold: 10,
         stockStatus: 'LOW_STOCK',
         updatedAt: '2026-12-12T10:00:00Z',
@@ -183,23 +185,23 @@ describe('Admin Product, Category, and Inventory Management UI', () => {
 
   it('updates stock quantity and refreshes inventory on AdminInventoryPage', async () => {
     vi.mocked(adminService.getProductInventory).mockResolvedValue({
+      id: '1',
       productId: '101',
       productName: 'Noise Cancelling Earbuds',
       sku: 'SK-ADM-101',
       quantityOnHand: 4,
       reservedQuantity: 1,
-      availableQuantity: 3,
       lowStockThreshold: 10,
       stockStatus: 'LOW_STOCK',
       updatedAt: '2026-12-12T10:00:00Z',
     });
     vi.mocked(adminService.updateStock).mockResolvedValue({
+      id: '1',
       productId: '101',
       productName: 'Noise Cancelling Earbuds',
       sku: 'SK-ADM-101',
       quantityOnHand: 25,
       reservedQuantity: 1,
-      availableQuantity: 24,
       lowStockThreshold: 10,
       stockStatus: 'IN_STOCK',
       updatedAt: '2026-12-12T12:00:00Z',
