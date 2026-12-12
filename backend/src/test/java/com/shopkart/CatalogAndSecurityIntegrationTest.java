@@ -1,5 +1,6 @@
 package com.shopkart;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -178,5 +179,15 @@ class CatalogAndSecurityIntegrationTest extends BaseIntegrationTest {
                 .andExpect(header().string("X-Frame-Options", "DENY"))
                 .andExpect(header().string("Referrer-Policy", "strict-origin-when-cross-origin"))
                 .andExpect(header().string("Permissions-Policy", "camera=(), microphone=(), geolocation=()"));
+    }
+
+    @Test
+    void unsupportedHttpMethodsReturnStructuredJson405() throws Exception {
+        User customer = createUser("Method Tester", "method.test@example.com", "Pass#1234", customerRole, UserStatus.ACTIVE);
+        mockMvc.perform(delete("/api/v1/auth/login")
+                        .header("Authorization", bearerTokenFor(customer)))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("HTTP method DELETE is not supported for this endpoint"));
     }
 }
