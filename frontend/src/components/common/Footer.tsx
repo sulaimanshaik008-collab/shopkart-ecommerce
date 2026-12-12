@@ -6,7 +6,7 @@ import { IS_MOCK_MODE } from '../../services/apiClient';
 export const Footer: React.FC = () => {
   return (
     <footer className="border-t border-gray-200 bg-[#111827] text-gray-300">
-      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+      <div className="w-full px-4 py-14 sm:px-6 lg:px-10">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
           {/* Brand Column */}
           <div>

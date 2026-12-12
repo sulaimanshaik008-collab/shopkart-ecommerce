@@ -210,7 +210,7 @@ export const ProductDetailsPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-16">
+      <div className="w-full px-4 py-16 sm:px-6 lg:px-10">
         <LoadingSpinner size="lg" label="Loading product details..." />
       </div>
     );
@@ -271,7 +271,7 @@ export const ProductDetailsPage: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="w-full px-4 py-8 sm:px-6 lg:px-10">
       {/* Breadcrumbs */}
       <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-[#6B7280]">
         <Link to="/" className="hover:text-[#4F46E5]">

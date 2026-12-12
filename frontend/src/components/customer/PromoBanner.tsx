@@ -4,7 +4,7 @@ import { ArrowRight, Tag } from 'lucide-react';
 
 export const PromoBanner: React.FC = () => {
   return (
-    <section id="offers" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <section id="offers" className="w-full px-4 py-12 sm:px-6 lg:px-10">
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#4F46E5] via-[#4338CA] to-[#111827] px-7 py-12 text-white shadow-lg sm:px-14">
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
           <div className="lg:col-span-7">

@@ -63,7 +63,7 @@ export const HomePage: React.FC = () => {
       <BenefitsBar />
 
       {/* Product Categories */}
-      <section id="categories" className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 lg:px-8">
+      <section id="categories" className="w-full px-4 pt-12 sm:px-6 lg:px-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <span className="text-xs font-semibold tracking-wider text-[#4F46E5] uppercase">
@@ -111,7 +111,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* Featured Products */}
-      <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8">
+      <section className="w-full px-4 pt-14 sm:px-6 lg:px-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <span className="text-xs font-semibold tracking-wider text-[#4F46E5] uppercase">
@@ -166,7 +166,7 @@ export const HomePage: React.FC = () => {
       <PromoBanner />
 
       {/* Trending Products */}
-      <section className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 lg:px-8">
+      <section className="w-full px-4 pt-4 sm:px-6 lg:px-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <span className="text-xs font-semibold tracking-wider text-[#4F46E5] uppercase">

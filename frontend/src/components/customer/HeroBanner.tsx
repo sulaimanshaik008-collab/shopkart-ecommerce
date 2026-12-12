@@ -8,7 +8,7 @@ export const HeroBanner: React.FC = () => {
   const electronicsId = categories.find((c) => c.slug === 'electronics')?.id;
   const homeId = categories.find((c) => c.slug === 'home-appliances')?.id;
   return (
-    <section className="mx-auto max-w-7xl px-4 pt-6 pb-8 sm:px-6 lg:px-8">
+    <section className="w-full px-4 pt-6 pb-8 sm:px-6 lg:px-10">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Primary Lifestyle Hero */}
         <div className="relative overflow-hidden rounded-3xl bg-[#111827] text-white lg:col-span-8">

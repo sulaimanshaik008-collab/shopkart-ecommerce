@@ -19,14 +19,14 @@ export const WishlistPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-16">
+      <div className="w-full px-4 py-16 sm:px-6 lg:px-10">
         <LoadingSpinner size="lg" label="Loading your wishlist..." />
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="w-full px-4 py-10 sm:px-6 lg:px-10">
       <div className="border-b border-gray-200 pb-5">
         <h1 className="text-2xl font-bold text-[#111827] sm:text-3xl">My Wishlist</h1>
         <p className="mt-1 text-sm text-[#6B7280]">

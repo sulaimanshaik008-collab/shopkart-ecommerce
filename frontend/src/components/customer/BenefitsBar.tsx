@@ -26,7 +26,7 @@ const BENEFITS = [
 
 export const BenefitsBar: React.FC = () => {
   return (
-    <section className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
+    <section className="w-full px-4 py-4 sm:px-6 lg:px-10">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {BENEFITS.map(({ icon: Icon, title, description }) => (
           <div
