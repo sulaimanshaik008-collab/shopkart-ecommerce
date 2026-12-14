@@ -211,7 +211,7 @@ export const AdminCustomersPage: React.FC = () => {
           aria-label="Filter by customer status"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as 'ALL' | CustomerStatus)}
-          className="h-9.5 rounded-xl border border-gray-200 bg-white px-3 text-sm text-[#1F2937] focus:border-[#4F46E5] focus:outline-none"
+          className="h-10 rounded-xl border border-gray-300 bg-white px-3.5 text-sm text-[#1F2937] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-indigo-100"
         >
           <option value="ALL">All Customers</option>
           <option value="ACTIVE">Active</option>

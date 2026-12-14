@@ -87,7 +87,7 @@ export const CartPage: React.FC = () => {
     <div className="w-full px-4 py-10 sm:px-6 lg:px-10">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 pb-5">
         <div>
-          <h1 className="text-2xl font-bold text-[#111827] sm:text-3xl">
+          <h1 className="text-3xl font-bold tracking-tight text-[#111827] sm:text-[34px]">
             Shopping Cart
           </h1>
           <p className="mt-1 text-sm text-[#6B7280]">
@@ -179,15 +179,15 @@ export const CartPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center justify-between gap-4 sm:justify-end">
-                  <div className="inline-flex items-center rounded-lg border border-gray-300 bg-white">
+                  <div className="inline-flex items-center rounded-xl border border-gray-300 bg-white">
                     <button
                       type="button"
                       disabled={itemBusy}
                       aria-label={`Decrease quantity of ${product.name}`}
                       onClick={() => void updateQuantity(product.id, quantity - 1)}
-                      className="p-2 text-[#1F2937] hover:bg-gray-50 disabled:opacity-40"
+                      className="flex h-11 w-11 items-center justify-center text-[#1F2937] hover:bg-gray-50 disabled:opacity-40 sm:h-10 sm:w-10"
                     >
-                      <Minus className="h-3.5 w-3.5" />
+                      <Minus className="h-4 w-4" />
                     </button>
                     <span className="min-w-8 text-center text-sm font-semibold">
                       {quantity}
@@ -197,9 +197,9 @@ export const CartPage: React.FC = () => {
                       aria-label={`Increase quantity of ${product.name}`}
                       disabled={itemBusy || quantity >= product.stock}
                       onClick={() => void updateQuantity(product.id, quantity + 1)}
-                      className="p-2 text-[#1F2937] hover:bg-gray-50 disabled:opacity-40"
+                      className="flex h-11 w-11 items-center justify-center text-[#1F2937] hover:bg-gray-50 disabled:opacity-40 sm:h-10 sm:w-10"
                     >
-                      <Plus className="h-3.5 w-3.5" />
+                      <Plus className="h-4 w-4" />
                     </button>
                   </div>
 
@@ -214,9 +214,9 @@ export const CartPage: React.FC = () => {
                     disabled={itemBusy}
                     onClick={() => void removeFromCart(product.id)}
                     aria-label={`Remove ${product.name}`}
-                    className="rounded-lg p-2 text-[#6B7280] transition-colors hover:bg-red-50 hover:text-[#DC2626] disabled:opacity-40"
+                    className="flex h-11 w-11 items-center justify-center rounded-xl text-[#6B7280] transition-colors hover:bg-red-50 hover:text-[#DC2626] disabled:opacity-40 sm:h-10 sm:w-10"
                   >
-                    <Trash2 className="h-4.5 w-4.5" />
+                    <Trash2 className="h-5 w-5" />
                   </button>
                 </div>
               </div>

@@ -91,14 +91,16 @@ export const LoginPage: React.FC = () => {
   const displayError = submitError || authError;
 
   return (
-    <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-14 sm:px-6">
-      <div className="rounded-3xl border border-gray-200 bg-white p-7 shadow-sm sm:p-8">
+    <div className="mx-auto flex min-h-[calc(100vh-13rem)] w-full max-w-[440px] flex-col justify-center px-4 py-10 sm:px-6 sm:py-12">
+      <div className="w-full rounded-2xl border border-gray-200 bg-white p-8 shadow-sm sm:p-10">
         <div className="flex flex-col items-center text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#4F46E5] text-white">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#4F46E5] text-white shadow-xs">
             <ShoppingBag className="h-6 w-6" />
           </div>
-          <h1 className="mt-4 text-2xl font-bold text-[#111827]">Welcome back</h1>
-          <p className="mt-1 text-sm text-[#6B7280]">
+          <h1 className="mt-5 text-2xl font-bold tracking-tight text-[#111827] sm:text-[26px]">
+            Welcome back
+          </h1>
+          <p className="mt-1.5 text-sm leading-relaxed text-[#6B7280]">
             Sign in to manage your ShopKart orders and wishlist
           </p>
         </div>
@@ -106,7 +108,7 @@ export const LoginPage: React.FC = () => {
         {state?.registeredMessage && !displayError && (
           <div
             role="status"
-            className="mt-5 flex items-start gap-2.5 rounded-xl border border-green-200 bg-green-50 p-3 text-xs font-medium text-[#16A34A]"
+            className="mt-6 flex items-start gap-2.5 rounded-xl border border-green-200 bg-green-50 p-3.5 text-[13px] font-medium text-[#16A34A]"
           >
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{state.registeredMessage}</span>
@@ -116,14 +118,14 @@ export const LoginPage: React.FC = () => {
         {displayError && (
           <div
             role="alert"
-            className="mt-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-[#DC2626]"
+            className="mt-6 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-[13px] font-medium text-[#DC2626]"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{displayError}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
           <Input
             label="Email Address"
             type="email"
@@ -133,6 +135,7 @@ export const LoginPage: React.FC = () => {
             onChange={(e) => setEmail(e.target.value)}
             error={errors.email}
             placeholder="you@example.com"
+            className="h-12 text-[15px]"
           />
 
           <Input
@@ -144,21 +147,24 @@ export const LoginPage: React.FC = () => {
             onChange={(e) => setPassword(e.target.value)}
             error={errors.password}
             placeholder="Enter password"
+            className="h-12 text-[15px]"
             rightAdornment={
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="text-[#6B7280] hover:text-[#111827]"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#6B7280] transition-colors hover:bg-gray-100 hover:text-[#111827]"
               >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
               </button>
             }
           />
 
-          <Button type="submit" size="lg" fullWidth isLoading={submitting}>
-            Sign In
-          </Button>
+          <div className="pt-1">
+            <Button type="submit" size="lg" fullWidth isLoading={submitting}>
+              Sign In
+            </Button>
+          </div>
         </form>
 
         <p className="mt-6 text-center text-sm text-[#6B7280]">

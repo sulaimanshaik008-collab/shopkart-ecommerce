@@ -42,9 +42,9 @@ export const Input: React.FC<InputProps> = ({
           id={inputId}
           required={required}
           aria-invalid={Boolean(error)}
-          className={`w-full rounded-lg border bg-white py-2.5 text-sm text-[#1F2937] placeholder:text-[#6B7280] transition-colors focus:outline-none focus:ring-2 ${
+          className={`min-h-11 w-full rounded-xl border bg-white py-2.5 text-sm text-[#1F2937] placeholder:text-[#6B7280] transition-colors focus:outline-none focus:ring-2 ${
             leftAdornment ? 'pl-10' : 'px-3.5'
-          } ${rightAdornment ? 'pr-10' : 'pr-3.5'} ${
+          } ${rightAdornment ? 'pr-11' : 'pr-3.5'} ${
             error
               ? 'border-[#DC2626] focus:border-[#DC2626] focus:ring-red-200'
               : 'border-gray-300 focus:border-[#4F46E5] focus:ring-indigo-100'
@@ -52,13 +52,13 @@ export const Input: React.FC<InputProps> = ({
           {...props}
         />
         {rightAdornment && (
-          <div className="absolute inset-y-0 right-0 flex items-center pr-3">
+          <div className="absolute inset-y-0 right-0 flex items-center pr-2.5">
             {rightAdornment}
           </div>
         )}
       </div>
-      {error && <p className="mt-1.5 text-xs font-medium text-[#DC2626]">{error}</p>}
-      {!error && helperText && <p className="mt-1.5 text-xs text-[#6B7280]">{helperText}</p>}
+      {error && <p className="mt-1.5 text-[13px] font-medium text-[#DC2626]">{error}</p>}
+      {!error && helperText && <p className="mt-1.5 text-[13px] text-[#6B7280]">{helperText}</p>}
     </div>
   );
 };

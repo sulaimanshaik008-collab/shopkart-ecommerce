@@ -292,9 +292,9 @@ export const AdminInventoryPage: React.FC = () => {
               aria-label={`Decrease stock for ${product.name}`}
               disabled={product.stock <= 0}
               onClick={() => updateProductStock(product.id, product.stock - 1)}
-              className="rounded-lg border border-gray-200 p-1.5 text-[#1F2937] hover:bg-gray-100 disabled:opacity-40"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 text-[#1F2937] hover:bg-gray-100 disabled:opacity-40"
             >
-              <Minus className="h-3.5 w-3.5" />
+              <Minus className="h-4 w-4" />
             </button>
             <input
               type="number"
@@ -307,15 +307,15 @@ export const AdminInventoryPage: React.FC = () => {
                   updateProductStock(product.id, val);
                 }
               }}
-              className="w-16 rounded-lg border border-gray-300 py-1 text-center text-sm font-semibold text-[#111827] focus:border-[#4F46E5] focus:outline-none"
+              className="h-10 w-16 rounded-xl border border-gray-300 text-center text-sm font-semibold text-[#111827] focus:border-[#4F46E5] focus:outline-none"
             />
             <button
               type="button"
               aria-label={`Increase stock for ${product.name}`}
               onClick={() => updateProductStock(product.id, product.stock + 1)}
-              className="rounded-lg border border-gray-200 p-1.5 text-[#1F2937] hover:bg-gray-100"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 text-[#1F2937] hover:bg-gray-100"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-4 w-4" />
             </button>
           </div>
         ) : (
@@ -453,7 +453,7 @@ export const AdminInventoryPage: React.FC = () => {
           aria-label="Filter by stock status"
           value={stockFilter}
           onChange={(e) => setStockFilter(e.target.value as 'ALL' | StockStatus)}
-          className="h-9.5 rounded-xl border border-gray-200 bg-white px-3 text-sm text-[#1F2937] focus:border-[#4F46E5] focus:outline-none"
+          className="h-10 rounded-xl border border-gray-300 bg-white px-3.5 text-sm text-[#1F2937] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-indigo-100"
         >
           <option value="ALL">All Stock Levels</option>
           <option value="IN_STOCK">In Stock</option>

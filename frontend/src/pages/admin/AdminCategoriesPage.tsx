@@ -186,7 +186,7 @@ export const AdminCategoriesPage: React.FC = () => {
               setFormOpen(true);
             }}
             aria-label={`Edit ${cat.name}`}
-            className="rounded-lg p-2 text-[#6B7280] hover:bg-gray-100 hover:text-[#4F46E5]"
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-[#6B7280] hover:bg-gray-100 hover:text-[#4F46E5]"
           >
             <Edit2 className="h-4 w-4" />
           </button>
@@ -202,7 +202,7 @@ export const AdminCategoriesPage: React.FC = () => {
                 ? 'Deactivate category'
                 : 'Already inactive'
             }
-            className="rounded-lg p-2 text-[#6B7280] hover:bg-red-50 hover:text-[#DC2626] disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-[#6B7280] hover:bg-red-50 hover:text-[#DC2626] disabled:cursor-not-allowed disabled:opacity-40"
           >
             {IS_MOCK_MODE ? (
               <Trash2 className="h-4 w-4" />

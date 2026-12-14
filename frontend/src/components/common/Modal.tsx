@@ -48,20 +48,20 @@ export const Modal: React.FC<ModalProps> = ({
       <div
         className={`relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl ${SIZE_CLASSES[size]}`}
       >
-        <div className="flex items-start justify-between border-b border-gray-200 px-6 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-gray-200 px-6 py-4">
           <div>
-            <h2 id="modal-title" className="text-lg font-semibold text-[#111827]">
+            <h2 id="modal-title" className="text-lg font-semibold text-[#111827] sm:text-xl">
               {title}
             </h2>
             {description && (
-              <p className="mt-0.5 text-sm text-[#6B7280]">{description}</p>
+              <p className="mt-1 text-sm text-[#6B7280]">{description}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-[#6B7280] transition-colors hover:bg-gray-100 hover:text-[#111827]"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#6B7280] transition-colors hover:bg-gray-100 hover:text-[#111827]"
           >
             <X className="h-5 w-5" />
           </button>

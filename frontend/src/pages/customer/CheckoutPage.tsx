@@ -632,7 +632,9 @@ export const CheckoutPage: React.FC = () => {
     <div className="w-full px-4 py-10 sm:px-6 lg:px-10">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 pb-5">
         <div>
-          <h1 className="text-2xl font-bold text-[#111827] sm:text-3xl">Checkout</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-[#111827] sm:text-[34px]">
+            Checkout
+          </h1>
           <p className="mt-1 text-sm text-[#6B7280]">
             Complete your delivery details and select a payment method.
           </p>
@@ -734,13 +736,13 @@ export const CheckoutPage: React.FC = () => {
                           onChange={() => handleSelectSavedAddress(addr)}
                           className="mt-1 h-4 w-4 border-gray-300 text-[#4F46E5] focus:ring-[#4F46E5]"
                         />
-                        <div className="min-w-0 flex-1 text-xs">
+                        <div className="min-w-0 flex-1 text-[13px]">
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-semibold text-[#111827]">
                               {addr.recipientName || user?.name}
                             </span>
                             {addr.isDefault && (
-                              <span className="rounded-full bg-[#EEF2FF] px-2 py-0.5 text-[10px] font-semibold text-[#4F46E5]">
+                              <span className="rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-xs font-semibold text-[#4F46E5]">
                                 Default
                               </span>
                             )}

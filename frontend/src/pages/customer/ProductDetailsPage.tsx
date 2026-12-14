@@ -405,7 +405,7 @@ export const ProductDetailsPage: React.FC = () => {
                 aria-label="Decrease quantity"
                 disabled={outOfStock || quantity <= 1}
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="p-3 text-[#1F2937] hover:bg-gray-50 disabled:opacity-40"
+                className="flex h-11 w-11 items-center justify-center text-[#1F2937] hover:bg-gray-50 disabled:opacity-40"
               >
                 <Minus className="h-4 w-4" />
               </button>
@@ -417,7 +417,7 @@ export const ProductDetailsPage: React.FC = () => {
                 aria-label="Increase quantity"
                 disabled={outOfStock || quantity >= product.stock}
                 onClick={() => setQuantity((q) => Math.min(product.stock, q + 1))}
-                className="p-3 text-[#1F2937] hover:bg-gray-50 disabled:opacity-40"
+                className="flex h-11 w-11 items-center justify-center text-[#1F2937] hover:bg-gray-50 disabled:opacity-40"
               >
                 <Plus className="h-4 w-4" />
               </button>
@@ -689,7 +689,7 @@ export const ProductDetailsPage: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-2">
                     {review.isVerifiedPurchase && (
-                      <span className="rounded-full bg-green-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#16A34A]">
+                      <span className="rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-semibold text-[#16A34A]">
                         Verified Purchase
                       </span>
                     )}

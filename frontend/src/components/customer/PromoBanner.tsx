@@ -22,14 +22,14 @@ export const PromoBanner: React.FC = () => {
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
                 to="/products?sort=featured"
-                className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-[#111827] shadow-xs transition-colors hover:bg-gray-100"
+                className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-[#111827] shadow-xs transition-colors hover:bg-gray-100 sm:text-base"
               >
                 <span>Shop Now</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 to="/products?inStock=true"
-                className="inline-flex items-center rounded-xl border border-white/30 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+                className="inline-flex min-h-12 items-center rounded-xl border border-white/30 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10 sm:text-base"
               >
                 View In-Stock Deals
               </Link>

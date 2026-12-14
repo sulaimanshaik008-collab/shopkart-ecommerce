@@ -59,7 +59,7 @@ export const SalesOverviewChart: React.FC<SalesOverviewChartProps> = ({ data }) 
           return (
             <div key={item.month} className="group flex h-full flex-col items-center justify-end">
               <div className="mb-2 opacity-0 transition-opacity group-hover:opacity-100">
-                <span className="rounded-md bg-[#111827] px-2 py-1 text-[11px] font-semibold whitespace-nowrap text-white shadow-xs">
+                <span className="rounded-md bg-[#111827] px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-white shadow-xs">
                   {formatted}
                 </span>
               </div>

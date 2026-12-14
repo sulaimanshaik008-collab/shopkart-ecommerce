@@ -147,14 +147,16 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-14 sm:px-6">
-      <div className="rounded-3xl border border-gray-200 bg-white p-7 shadow-sm sm:p-8">
+    <div className="mx-auto flex min-h-[calc(100vh-13rem)] w-full max-w-[440px] flex-col justify-center px-4 py-10 sm:px-6 sm:py-12">
+      <div className="w-full rounded-2xl border border-gray-200 bg-white p-8 shadow-sm sm:p-10">
         <div className="flex flex-col items-center text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#4F46E5] text-white">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#4F46E5] text-white shadow-xs">
             <ShoppingBag className="h-6 w-6" />
           </div>
-          <h1 className="mt-4 text-2xl font-bold text-[#111827]">Create Account</h1>
-          <p className="mt-1 text-sm text-[#6B7280]">
+          <h1 className="mt-5 text-2xl font-bold tracking-tight text-[#111827] sm:text-[26px]">
+            Create Account
+          </h1>
+          <p className="mt-1.5 text-sm leading-relaxed text-[#6B7280]">
             Join ShopKart for faster checkout and order tracking
           </p>
         </div>
@@ -162,14 +164,14 @@ export const RegisterPage: React.FC = () => {
         {submitError && (
           <div
             role="alert"
-            className="mt-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-[#DC2626]"
+            className="mt-6 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-[13px] font-medium text-[#DC2626]"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{submitError}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
           <Input
             label="Full Name"
             autoComplete="name"
@@ -178,6 +180,7 @@ export const RegisterPage: React.FC = () => {
             onChange={(e) => setFullName(e.target.value)}
             error={errors.fullName}
             placeholder="Elena Rostova"
+            className="h-12 text-[15px]"
           />
 
           <Input
@@ -189,6 +192,7 @@ export const RegisterPage: React.FC = () => {
             onChange={(e) => setEmail(e.target.value)}
             error={errors.email}
             placeholder="elena@example.com"
+            className="h-12 text-[15px]"
           />
 
           <Input
@@ -199,6 +203,7 @@ export const RegisterPage: React.FC = () => {
             onChange={(e) => setPhone(e.target.value)}
             error={errors.phone}
             placeholder="+91 98765 43210"
+            className="h-12 text-[15px]"
           />
 
           <Input
@@ -210,14 +215,15 @@ export const RegisterPage: React.FC = () => {
             onChange={(e) => setPassword(e.target.value)}
             error={errors.password}
             placeholder="Minimum 8 characters"
+            className="h-12 text-[15px]"
             rightAdornment={
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="text-[#6B7280] hover:text-[#111827]"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#6B7280] transition-colors hover:bg-gray-100 hover:text-[#111827]"
               >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
               </button>
             }
           />
@@ -231,11 +237,14 @@ export const RegisterPage: React.FC = () => {
             onChange={(e) => setConfirmPassword(e.target.value)}
             error={errors.confirmPassword}
             placeholder="Re-enter password"
+            className="h-12 text-[15px]"
           />
 
-          <Button type="submit" size="lg" fullWidth isLoading={submitting}>
-            Create Account
-          </Button>
+          <div className="pt-1">
+            <Button type="submit" size="lg" fullWidth isLoading={submitting}>
+              Create Account
+            </Button>
+          </div>
         </form>
 
         <p className="mt-6 text-center text-sm text-[#6B7280]">

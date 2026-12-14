@@ -292,7 +292,7 @@ export const ProductsPage: React.FC = () => {
       {/* Page Header */}
       <div className="flex flex-col gap-4 border-b border-gray-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#111827] sm:text-3xl">
+          <h1 className="text-3xl font-bold tracking-tight text-[#111827] sm:text-[34px]">
             Shop Catalog
           </h1>
           <p className="mt-1 text-sm text-[#6B7280]">
@@ -320,7 +320,7 @@ export const ProductsPage: React.FC = () => {
               setSortBy(normalizeSort(e.target.value));
               setPage(1);
             }}
-            className="h-9.5 rounded-xl border border-gray-200 bg-white px-3 text-sm font-medium text-[#1F2937] focus:border-[#4F46E5] focus:outline-none"
+            className="h-10 rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-sm leading-normal font-medium text-[#1F2937] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-indigo-100"
           >
             <option value="featured">Sort: Featured</option>
             <option value="newest">Sort: Newest</option>
@@ -330,7 +330,7 @@ export const ProductsPage: React.FC = () => {
 
           <Button
             variant="outline"
-            size="sm"
+            size="md"
             onClick={() => setMobileFiltersOpen((prev) => !prev)}
             leftIcon={<SlidersHorizontal className="h-4 w-4" />}
             className="lg:hidden"

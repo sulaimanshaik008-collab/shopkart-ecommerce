@@ -294,7 +294,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             />
           </div>
           <div className="flex flex-col items-center">
-            <span className="mb-1 text-[11px] font-medium text-[#6B7280]">Preview</span>
+            <span className="mb-1 text-xs font-medium text-[#6B7280]">Preview</span>
             <img
               src={imageUrl || DEFAULT_IMAGE}
               alt="Product preview"

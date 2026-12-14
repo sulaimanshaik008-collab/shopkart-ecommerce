@@ -220,20 +220,20 @@ export const AddressBookSection: React.FC<AddressBookSectionProps> = ({
           {addresses.map((addr, idx) => (
             <li
               key={addr.id ?? idx}
-              className="rounded-xl border border-gray-200 bg-[#F9FAFB] p-3.5 text-xs"
+              className="rounded-xl border border-gray-200 bg-[#F9FAFB] p-4 text-[13px]"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5 font-semibold text-[#111827]">
-                  <MapPin className="h-3.5 w-3.5 text-[#4F46E5]" />
+                  <MapPin className="h-4 w-4 text-[#4F46E5]" />
                   <span>{addr.recipientName || defaultRecipientName}</span>
                   {addr.addressType && (
-                    <span className="rounded bg-gray-200 px-1.5 py-0.5 text-[10px] font-semibold text-[#374151]">
+                    <span className="rounded bg-gray-200 px-2 py-0.5 text-xs font-semibold text-[#374151]">
                       {addr.addressType}
                     </span>
                   )}
                 </span>
                 {addr.isDefault && (
-                  <span className="rounded-full bg-[#EEF2FF] px-2 py-0.5 text-[10px] font-semibold text-[#4F46E5]">
+                  <span className="rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-xs font-semibold text-[#4F46E5]">
                     Default
                   </span>
                 )}
@@ -248,12 +248,12 @@ export const AddressBookSection: React.FC<AddressBookSectionProps> = ({
                 {addr.phone ? ` • ${addr.phone}` : ''}
               </p>
               {!IS_MOCK_MODE && addr.id && (
-                <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-gray-200 pt-2">
+                <div className="mt-2.5 flex flex-wrap items-center gap-3 border-t border-gray-200 pt-2.5">
                   {!addr.isDefault && (
                     <button
                       type="button"
                       onClick={() => void handleSetDefault(addr.id!)}
-                      className="text-[11px] font-semibold text-[#4F46E5] hover:underline"
+                      className="min-h-8 rounded-md px-1.5 text-xs font-semibold text-[#4F46E5] hover:underline"
                     >
                       Set Default
                     </button>
@@ -261,17 +261,17 @@ export const AddressBookSection: React.FC<AddressBookSectionProps> = ({
                   <button
                     type="button"
                     onClick={() => openEditModal(addr)}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#374151] hover:text-[#111827]"
+                    className="inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-xs font-semibold text-[#374151] hover:text-[#111827]"
                   >
-                    <Edit3 className="h-3 w-3" />
+                    <Edit3 className="h-3.5 w-3.5" />
                     Edit
                   </button>
                   <button
                     type="button"
                     onClick={() => setDeletingAddress(addr)}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#DC2626] hover:underline"
+                    className="inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-xs font-semibold text-[#DC2626] hover:underline"
                   >
-                    <Trash2 className="h-3 w-3" />
+                    <Trash2 className="h-3.5 w-3.5" />
                     Delete
                   </button>
                 </div>

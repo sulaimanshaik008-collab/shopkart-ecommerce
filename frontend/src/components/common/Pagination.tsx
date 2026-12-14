@@ -26,7 +26,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         onClick={() => onPageChange(currentPage - 1)}
         disabled={currentPage <= 1}
         aria-label="Previous page"
-        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-300 bg-white text-[#1F2937] transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-gray-300 bg-white text-[#1F2937] transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 sm:h-10 sm:w-10"
       >
         <ChevronLeft className="h-4 w-4" />
       </button>
@@ -39,7 +39,7 @@ export const Pagination: React.FC<PaginationProps> = ({
             type="button"
             onClick={() => onPageChange(page)}
             aria-current={isActive ? 'page' : undefined}
-            className={`inline-flex h-9 min-w-9 items-center justify-center rounded-lg px-3 text-sm font-medium transition-colors ${
+            className={`inline-flex h-11 min-w-11 items-center justify-center rounded-xl px-3.5 text-sm font-medium transition-colors sm:h-10 sm:min-w-10 ${
               isActive
                 ? 'bg-[#4F46E5] text-white shadow-xs'
                 : 'border border-gray-300 bg-white text-[#1F2937] hover:bg-gray-50'
@@ -55,7 +55,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         onClick={() => onPageChange(currentPage + 1)}
         disabled={currentPage >= totalPages}
         aria-label="Next page"
-        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-300 bg-white text-[#1F2937] transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-gray-300 bg-white text-[#1F2937] transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 sm:h-10 sm:w-10"
       >
         <ChevronRight className="h-4 w-4" />
       </button>

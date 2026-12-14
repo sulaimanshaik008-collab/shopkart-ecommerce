@@ -6,11 +6,11 @@ import { IS_MOCK_MODE } from '../../services/apiClient';
 export const Footer: React.FC = () => {
   return (
     <footer className="border-t border-gray-200 bg-[#111827] text-gray-300">
-      <div className="w-full px-4 py-14 sm:px-6 lg:px-10">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
+      <div className="w-full px-4 py-10 sm:px-6 lg:px-10 lg:py-12">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4 lg:gap-10">
           {/* Brand Column */}
           <div>
-            <Link to="/" className="flex items-center gap-2.5">
+            <Link to="/" className="inline-flex items-center gap-2.5">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#4F46E5] text-white">
                 <ShoppingBag className="h-5 w-5" />
               </div>
@@ -22,13 +22,13 @@ export const Footer: React.FC = () => {
               Curated everyday electronics, modern apparel, home appliances, and design
               objects delivered with dependable service.
             </p>
-            <div className="mt-5 flex items-center gap-3">
+            <div className="mt-5 flex flex-wrap items-center gap-2.5">
               {['Instagram', 'Twitter', 'LinkedIn'].map((network) => (
                 <a
                   key={network}
                   href={`#${network.toLowerCase()}`}
                   onClick={(e) => e.preventDefault()}
-                  className="rounded-lg border border-gray-700 px-3 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-500 hover:text-white"
+                  className="inline-flex min-h-10 items-center rounded-lg border border-gray-700 px-3.5 py-2 text-[13px] font-medium text-gray-300 transition-colors hover:border-gray-500 hover:text-white"
                 >
                   {network}
                 </a>
@@ -138,13 +138,13 @@ export const Footer: React.FC = () => {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-gray-800 pt-8 text-xs text-gray-500 sm:flex-row">
+        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-gray-800 pt-8 text-[13px] text-gray-400 sm:flex-row">
           <p>© {new Date().getFullYear()} ShopKart Commerce.</p>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <span>
               {IS_MOCK_MODE ? 'Demo Catalog & Local State' : 'Connected to Live API'}
             </span>
-            <Link to="/admin" className="text-gray-400 hover:text-white">
+            <Link to="/admin" className="text-gray-300 hover:text-white">
               Admin Console
             </Link>
           </div>

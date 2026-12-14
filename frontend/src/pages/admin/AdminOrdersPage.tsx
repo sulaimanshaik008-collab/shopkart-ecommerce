@@ -277,7 +277,7 @@ export const AdminOrdersPage: React.FC = () => {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id as 'orders' | 'cancellations' | 'shipments')}
-              className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
+              className={`min-h-10 rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
                 activeTab === tab.id
                   ? 'bg-[#4F46E5] text-white'
                   : 'border border-gray-200 bg-white text-[#4B5563] hover:bg-gray-50'
@@ -307,7 +307,7 @@ export const AdminOrdersPage: React.FC = () => {
                 setStatusFilter(e.target.value as 'ALL' | OrderStatus);
                 setPage(1);
               }}
-              className="h-9.5 rounded-xl border border-gray-200 bg-white px-3 text-sm text-[#1F2937] focus:border-[#4F46E5] focus:outline-none"
+              className="h-10 rounded-xl border border-gray-300 bg-white px-3.5 text-sm text-[#1F2937] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-indigo-100"
             >
               <option value="ALL">All Statuses</option>
               <option value="PENDING">Pending</option>

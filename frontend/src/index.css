@@ -16,6 +16,8 @@
 
 :root {
   --sk-primary: #4F46E5;
+  --sk-primary-hover: #4338CA;
+  --sk-primary-soft: #EEF2FF;
   --sk-secondary: #111827;
   --sk-bg: #F9FAFB;
   --sk-surface: #FFFFFF;
@@ -23,6 +25,36 @@
   --sk-muted: #6B7280;
   --sk-success: #16A34A;
   --sk-error: #DC2626;
+
+  /* Consistent spacing tokens (4px base grid) */
+  --sk-space-1: 4px;
+  --sk-space-2: 8px;
+  --sk-space-3: 12px;
+  --sk-space-4: 16px;
+  --sk-space-5: 20px;
+  --sk-space-6: 24px;
+  --sk-space-8: 32px;
+  --sk-space-10: 40px;
+  --sk-space-12: 48px;
+  --sk-space-16: 64px;
+
+  /* Standardized typography scale */
+  --sk-text-page-title: clamp(1.875rem, 2.5vw, 2.25rem);
+  --sk-text-section-title: clamp(1.5rem, 2vw, 1.75rem);
+  --sk-text-card-title: 1.125rem;
+  --sk-text-subheading: 1rem;
+  --sk-text-body: 0.9375rem;
+  --sk-text-nav: 0.875rem;
+  --sk-text-label: 0.875rem;
+  --sk-text-helper: 0.8125rem;
+  --sk-text-meta: 0.75rem;
+
+  /* Control & surface tokens */
+  --sk-radius-control: 0.75rem;
+  --sk-radius-card: 1rem;
+  --sk-control-sm: 2.25rem;
+  --sk-control-md: 2.75rem;
+  --sk-control-lg: 3rem;
 }
 
 @layer base {
@@ -30,11 +62,63 @@
     font-family: var(--font-sans);
     background-color: var(--sk-bg);
     color: var(--sk-text);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     scroll-behavior: smooth;
   }
 
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--sk-bg);
+    color: var(--sk-text);
+    overflow-x: clip;
+  }
+
   button:not(:disabled),
-  a[href] {
+  a[href],
+  select:not(:disabled) {
     cursor: pointer;
   }
+
+  :focus-visible {
+    outline: 2px solid var(--sk-primary);
+    outline-offset: 2px;
+  }
+}
+
+.sk-page-container {
+  width: 100%;
+  padding-inline: 16px;
+}
+
+@media (min-width: 640px) {
+  .sk-page-container {
+    padding-inline: 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .sk-page-container {
+    padding-inline: 40px;
+  }
+}
+
+.sk-select {
+  height: 2.75rem;
+  border-radius: var(--sk-radius-control);
+  border: 1px solid #d1d5db;
+  background-color: var(--sk-surface);
+  padding-inline: 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--sk-text);
+}
+
+.sk-select:focus {
+  border-color: var(--sk-primary);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
 }

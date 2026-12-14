@@ -268,7 +268,7 @@ export const AdminProductsPage: React.FC = () => {
               setFormOpen(true);
             }}
             aria-label={`Edit ${product.name}`}
-            className="rounded-lg p-2 text-[#6B7280] hover:bg-gray-100 hover:text-[#4F46E5]"
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-[#6B7280] hover:bg-gray-100 hover:text-[#4F46E5]"
           >
             <Edit2 className="h-4 w-4" />
           </button>
@@ -277,7 +277,7 @@ export const AdminProductsPage: React.FC = () => {
             onClick={() => setDeactivatingProduct(product)}
             aria-label={IS_MOCK_MODE ? `Delete ${product.name}` : `Deactivate ${product.name}`}
             title={IS_MOCK_MODE ? 'Delete product' : 'Deactivate product'}
-            className="rounded-lg p-2 text-[#6B7280] hover:bg-red-50 hover:text-[#DC2626]"
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-[#6B7280] hover:bg-red-50 hover:text-[#DC2626]"
           >
             {IS_MOCK_MODE ? (
               <Trash2 className="h-4 w-4" />
@@ -378,7 +378,7 @@ export const AdminProductsPage: React.FC = () => {
             setCategoryFilter(e.target.value);
             setPage(1);
           }}
-          className="h-9.5 rounded-xl border border-gray-200 bg-white px-3 text-sm text-[#1F2937] focus:border-[#4F46E5] focus:outline-none"
+          className="h-10 rounded-xl border border-gray-300 bg-white px-3.5 text-sm text-[#1F2937] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-indigo-100"
         >
           <option value="all">All Categories</option>
           {categories.map((cat) => (
@@ -394,7 +394,7 @@ export const AdminProductsPage: React.FC = () => {
             setAvailabilityFilter(e.target.value as 'all' | 'inStock');
             setPage(1);
           }}
-          className="h-9.5 rounded-xl border border-gray-200 bg-white px-3 text-sm text-[#1F2937] focus:border-[#4F46E5] focus:outline-none"
+          className="h-10 rounded-xl border border-gray-300 bg-white px-3.5 text-sm text-[#1F2937] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-indigo-100"
         >
           <option value="all">All Availability</option>
           <option value="inStock">In Stock Only</option>

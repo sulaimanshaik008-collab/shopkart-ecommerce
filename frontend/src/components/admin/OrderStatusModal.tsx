@@ -394,14 +394,14 @@ export const OrderStatusModal: React.FC<OrderStatusModalProps> = ({
                 placeholder="e.g., BD-90817263"
               />
               <div>
-                <label className="mb-1 block text-xs font-medium text-[#1F2937]">
+                <label className="mb-1.5 block text-sm font-medium text-[#1F2937]">
                   Shipment Status
                 </label>
                 <select
                   value={shipmentStatus}
                   disabled={!shipment}
                   onChange={(e) => setShipmentStatus(e.target.value as ShipmentStatus)}
-                  className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs text-[#1F2937] disabled:bg-gray-50"
+                  className="h-11 w-full rounded-xl border border-gray-300 bg-white px-3.5 text-sm text-[#1F2937] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-indigo-100 disabled:bg-gray-50"
                 >
                   {SHIPMENT_STATUSES.map((st) => (
                     <option key={st} value={st}>

@@ -132,7 +132,7 @@ export const AdminReviewsPage: React.FC = () => {
           {r.title && <p className="mt-1 text-xs font-semibold text-[#111827]">{r.title}</p>}
           {r.comment && <p className="mt-0.5 line-clamp-2 text-xs text-[#4B5563]">{r.comment}</p>}
           {r.moderationReason && (
-            <p className="mt-1 text-[11px] text-[#DC2626]">Reason: {r.moderationReason}</p>
+            <p className="mt-1 text-xs text-[#DC2626]">Reason: {r.moderationReason}</p>
           )}
         </div>
       ),
@@ -207,7 +207,7 @@ export const AdminReviewsPage: React.FC = () => {
               setStatusFilter(e.target.value as 'ALL' | ReviewStatus);
               setPage(1);
             }}
-            className="h-9.5 rounded-xl border border-gray-200 bg-white px-3 text-sm text-[#1F2937]"
+            className="h-10 rounded-xl border border-gray-300 bg-white px-3.5 text-sm text-[#1F2937] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-indigo-100"
           >
             <option value="PENDING">Pending</option>
             <option value="APPROVED">Approved</option>

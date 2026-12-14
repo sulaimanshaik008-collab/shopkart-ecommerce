@@ -28,13 +28,13 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category }) => {
         />
       </div>
       <div className="min-w-0 flex-1">
-        <h3 className="truncate text-base font-semibold text-[#111827] group-hover:text-[#4F46E5]">
+        <h3 className="truncate text-lg font-semibold text-[#111827] group-hover:text-[#4F46E5]">
           {category.name}
         </h3>
-        <p className="mt-0.5 line-clamp-1 text-xs text-[#6B7280]">
+        <p className="mt-0.5 line-clamp-1 text-[13px] text-[#6B7280]">
           {category.description}
         </p>
-        <div className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#4F46E5]">
+        <div className="mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-[#4F46E5]">
           <span>{category.productCount} products</span>
           <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
         </div>

@@ -37,8 +37,8 @@ export const BenefitsBar: React.FC = () => {
               <Icon className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-[#111827]">{title}</h3>
-              <p className="mt-1 text-xs leading-relaxed text-[#6B7280]">{description}</p>
+              <h3 className="text-base font-semibold text-[#111827]">{title}</h3>
+              <p className="mt-1 text-[13px] leading-relaxed text-[#6B7280]">{description}</p>
             </div>
           </div>
         ))}

@@ -34,7 +34,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   };
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-gray-200/90 bg-white shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-gray-200/90 bg-white shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
       <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
         <Link to={`/products/${product.id}`} className="block h-full w-full">
           <img
@@ -51,12 +51,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         {/* Badges */}
         <div className="pointer-events-none absolute top-3 left-3 flex flex-col gap-1.5">
           {product.discountPercent && product.discountPercent > 0 && (
-            <span className="rounded-full bg-[#4F46E5] px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs">
+            <span className="rounded-full bg-[#4F46E5] px-2.5 py-1 text-xs font-bold leading-none text-white shadow-xs">
               -{product.discountPercent}%
             </span>
           )}
           {outOfStock && (
-            <span className="rounded-full bg-[#111827]/85 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+            <span className="rounded-full bg-[#111827]/85 px-2.5 py-1 text-xs font-semibold leading-none text-white">
               Out of Stock
             </span>
           )}
@@ -68,17 +68,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           disabled={isTogglingWishlist}
           onClick={() => void toggleWishlist(product.id)}
           aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-          className={`absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 shadow-xs transition-colors disabled:opacity-60 ${
+          className={`absolute top-2.5 right-2.5 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 shadow-xs transition-colors disabled:opacity-60 ${
             wishlisted
               ? 'text-[#DC2626]'
               : 'text-[#6B7280] hover:text-[#111827]'
           }`}
         >
-          <Heart className={`h-4.5 w-4.5 ${wishlisted ? 'fill-current' : ''}`} />
+          <Heart className={`h-5 w-5 ${wishlisted ? 'fill-current' : ''}`} />
         </button>
       </div>
 
-      <div className="flex flex-1 flex-col p-4">
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-medium tracking-wide text-[#4F46E5] uppercase">
             {product.categoryName}
@@ -92,7 +92,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
         <Link
           to={`/products/${product.id}`}
-          className="mt-1.5 line-clamp-2 text-sm font-semibold text-[#111827] transition-colors hover:text-[#4F46E5]"
+          className="mt-2 line-clamp-2 min-h-[2.75rem] text-base font-semibold leading-snug text-[#111827] transition-colors hover:text-[#4F46E5]"
         >
           {product.name}
         </Link>
@@ -113,7 +113,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             type="button"
             disabled={outOfStock || isAddingToCart}
             onClick={(e) => void handleAddToCart(e)}
-            className={`mt-3 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors ${
+            className={`mt-3.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors ${
               outOfStock
                 ? 'cursor-not-allowed bg-gray-100 text-[#6B7280]'
                 : isAddingToCart

@@ -97,7 +97,7 @@ export const NotificationsAndReviewsSection: React.FC = () => {
             {notifications.map((n) => (
               <li
                 key={n.id}
-                className="rounded-xl border border-gray-200 bg-[#F9FAFB] p-3 text-xs"
+                className="rounded-xl border border-gray-200 bg-[#F9FAFB] p-3.5 text-[13px]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-[#111827]">{n.subject}</span>
@@ -110,7 +110,7 @@ export const NotificationsAndReviewsSection: React.FC = () => {
                     tone={getWorkflowStatusTone(n.deliveryStatus)}
                   />
                 </div>
-                <p className="mt-1 text-[11px] text-[#6B7280]">
+                <p className="mt-1 text-xs text-[#6B7280]">
                   {n.eventType} • {formatDate(n.createdAt)}
                 </p>
               </li>
@@ -159,26 +159,26 @@ export const NotificationsAndReviewsSection: React.FC = () => {
                       className={`h-3 w-3 ${idx < review.rating ? 'fill-current' : 'text-gray-300'}`}
                     />
                   ))}
-                  <span className="ml-1.5 text-[11px] text-[#6B7280]">
+                  <span className="ml-1.5 text-xs text-[#6B7280]">
                     {formatDate(review.createdAt)}
                   </span>
                 </div>
                 {review.title && (
-                  <p className="mt-1.5 font-semibold text-[#111827]">{review.title}</p>
+                  <p className="mt-1.5 text-sm font-semibold text-[#111827]">{review.title}</p>
                 )}
-                {review.comment && <p className="mt-1 text-[#4B5563]">{review.comment}</p>}
+                {review.comment && <p className="mt-1 text-[13px] text-[#4B5563]">{review.comment}</p>}
                 {review.moderationReason && (
-                  <p className="mt-1.5 rounded bg-red-50 px-2 py-1 text-[11px] text-[#DC2626]">
+                  <p className="mt-1.5 rounded bg-red-50 px-2.5 py-1 text-xs text-[#DC2626]">
                     Moderation note: {review.moderationReason}
                   </p>
                 )}
-                <div className="mt-2 flex justify-end">
+                <div className="mt-2.5 flex justify-end">
                   <button
                     type="button"
                     onClick={() => void handleDeleteReview(review.id)}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#DC2626] hover:underline"
+                    className="inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-xs font-semibold text-[#DC2626] hover:underline"
                   >
-                    <Trash2 className="h-3 w-3" />
+                    <Trash2 className="h-3.5 w-3.5" />
                     Delete Review
                   </button>
                 </div>

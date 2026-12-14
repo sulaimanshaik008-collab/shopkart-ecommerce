@@ -28,7 +28,9 @@ export const WishlistPage: React.FC = () => {
   return (
     <div className="w-full px-4 py-10 sm:px-6 lg:px-10">
       <div className="border-b border-gray-200 pb-5">
-        <h1 className="text-2xl font-bold text-[#111827] sm:text-3xl">My Wishlist</h1>
+        <h1 className="text-3xl font-bold tracking-tight text-[#111827] sm:text-[34px]">
+          My Wishlist
+        </h1>
         <p className="mt-1 text-sm text-[#6B7280]">
           {wishlistProducts.length} saved {wishlistProducts.length === 1 ? 'item' : 'items'}
         </p>
