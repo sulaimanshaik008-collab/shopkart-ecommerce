@@ -12,6 +12,7 @@ import {
   EmptyState,
   LoadingSpinner,
   Pagination,
+  ProductCardSkeleton,
   SearchBar,
 } from '../../components/common';
 
@@ -64,6 +65,8 @@ export const ProductsPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   const debouncedSearch = useDebounce(search, 250);
+  const debouncedMinPrice = useDebounce(minPrice, 300);
+  const debouncedMaxPrice = useDebounce(maxPrice, 300);
   const requestSeqRef = useRef(0);
   const lastWrittenQueryRef = useRef<string | null>(null);
 
@@ -89,8 +92,8 @@ export const ProductsPage: React.FC = () => {
     const next = new URLSearchParams();
     if (debouncedSearch.trim()) next.set('search', debouncedSearch.trim());
     if (categoryId && categoryId !== 'all') next.set('category', categoryId);
-    if (minPrice.trim()) next.set('minPrice', minPrice.trim());
-    if (maxPrice.trim()) next.set('maxPrice', maxPrice.trim());
+    if (debouncedMinPrice.trim()) next.set('minPrice', debouncedMinPrice.trim());
+    if (debouncedMaxPrice.trim()) next.set('maxPrice', debouncedMaxPrice.trim());
     if (inStockOnly) next.set('inStock', 'true');
     if (sortBy !== 'featured') next.set('sort', sortBy);
     if (page > 1) next.set('page', String(page));
@@ -100,7 +103,19 @@ export const ProductsPage: React.FC = () => {
       lastWrittenQueryRef.current = nextQuery;
       setSearchParams(next, { replace: true });
     }
-  }, [debouncedSearch, categoryId, minPrice, maxPrice, inStockOnly, sortBy, page, searchParams, setSearchParams]);
+  }, [
+    debouncedSearch,
+    categoryId,
+    debouncedMinPrice,
+    debouncedMaxPrice,
+    inStockOnly,
+    sortBy,
+    page,
+    searchParams,
+    setSearchParams,
+  ]);
+
+  const isSlugCategory = Boolean(categoryId && categoryId !== 'all' && !/^\d+$/.test(categoryId));
 
   // Resolve slug-based category query values if any link passed a slug instead of numeric ID
   const resolvedCategoryId = React.useMemo(() => {
@@ -110,13 +125,25 @@ export const ProductsPage: React.FC = () => {
     return bySlug ? bySlug.id : 'all';
   }, [categoryId, categories]);
 
+  const parsedMinImmediate = minPrice.trim() ? Number(minPrice) : undefined;
+  const parsedMaxImmediate = maxPrice.trim() ? Number(maxPrice) : undefined;
+  const priceRangeInvalid =
+    parsedMinImmediate !== undefined &&
+    parsedMaxImmediate !== undefined &&
+    !Number.isNaN(parsedMinImmediate) &&
+    !Number.isNaN(parsedMaxImmediate) &&
+    parsedMinImmediate > parsedMaxImmediate;
+
   const fetchCatalogPage = useCallback(async () => {
+    if (isSlugCategory && categoriesLoading) {
+      return;
+    }
     const seq = ++requestSeqRef.current;
     setLoading(true);
     setError(null);
 
-    const parsedMin = minPrice.trim() ? Number(minPrice) : undefined;
-    const parsedMax = maxPrice.trim() ? Number(maxPrice) : undefined;
+    const parsedMin = debouncedMinPrice.trim() ? Number(debouncedMinPrice) : undefined;
+    const parsedMax = debouncedMaxPrice.trim() ? Number(debouncedMaxPrice) : undefined;
 
     try {
       const data = await productService.getProducts({
@@ -141,7 +168,17 @@ export const ProductsPage: React.FC = () => {
         setLoading(false);
       }
     }
-  }, [debouncedSearch, resolvedCategoryId, minPrice, maxPrice, inStockOnly, sortBy, page]);
+  }, [
+    isSlugCategory,
+    categoriesLoading,
+    debouncedSearch,
+    resolvedCategoryId,
+    debouncedMinPrice,
+    debouncedMaxPrice,
+    inStockOnly,
+    sortBy,
+    page,
+  ]);
 
   useEffect(() => {
     void fetchCatalogPage();
@@ -164,6 +201,15 @@ export const ProductsPage: React.FC = () => {
   };
 
   const activeCategories = categories.filter((c) => c.isActive);
+  const selectedCategoryName =
+    resolvedCategoryId !== 'all'
+      ? activeCategories.find((c) => c.id === resolvedCategoryId)?.name
+      : undefined;
+  const activeFilterCount =
+    (search.trim() ? 1 : 0) +
+    (resolvedCategoryId !== 'all' ? 1 : 0) +
+    (minPrice.trim() || maxPrice.trim() ? 1 : 0) +
+    (inStockOnly ? 1 : 0);
 
   const FilterPanel = (
     <div className="space-y-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-xs">
@@ -172,7 +218,7 @@ export const ProductsPage: React.FC = () => {
         <button
           type="button"
           onClick={handleResetFilters}
-          className="text-xs font-semibold text-[#4F46E5] hover:underline"
+          className="rounded-lg px-2 py-1 text-xs font-semibold text-[#4338CA] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]"
         >
           Reset all
         </button>
@@ -180,7 +226,7 @@ export const ProductsPage: React.FC = () => {
 
       {/* Category Filter */}
       <div>
-        <h3 className="text-xs font-semibold tracking-wider text-[#6B7280] uppercase">
+        <h3 className="text-xs font-semibold tracking-wider text-[#4B5563] uppercase">
           Category
         </h3>
 
@@ -189,7 +235,7 @@ export const ProductsPage: React.FC = () => {
             <LoadingSpinner size="sm" label="Loading categories..." />
           </div>
         ) : categoriesError ? (
-          <div className="mt-2 rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-[#DC2626]">
+          <div className="mt-2 rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-2.5 text-xs text-[#B91C1C]">
             <p>{categoriesError}</p>
             <button
               type="button"
@@ -204,9 +250,9 @@ export const ProductsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => handleCategorySelect('all')}
-              className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors ${
+              className={`flex min-h-10 w-full items-center justify-between rounded-xl px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
                 resolvedCategoryId === 'all'
-                  ? 'bg-[#EEF2FF] font-semibold text-[#4F46E5]'
+                  ? 'bg-[#EEF2FF] font-semibold text-[#4338CA]'
                   : 'text-[#1F2937] hover:bg-gray-50'
               }`}
             >
@@ -214,21 +260,21 @@ export const ProductsPage: React.FC = () => {
             </button>
 
             {activeCategories.length === 0 ? (
-              <p className="px-3 py-2 text-xs text-[#6B7280]">No categories available.</p>
+              <p className="px-3 py-2 text-xs text-[#4B5563]">No categories available.</p>
             ) : (
               activeCategories.map((cat) => (
                 <button
                   key={cat.id}
                   type="button"
                   onClick={() => handleCategorySelect(cat.id)}
-                  className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors ${
+                  className={`flex min-h-10 w-full items-center justify-between rounded-xl px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
                     resolvedCategoryId === cat.id
-                      ? 'bg-[#EEF2FF] font-semibold text-[#4F46E5]'
+                      ? 'bg-[#EEF2FF] font-semibold text-[#4338CA]'
                       : 'text-[#1F2937] hover:bg-gray-50'
                   }`}
                 >
                   <span>{cat.name}</span>
-                  <span className="text-xs text-[#6B7280]">{cat.productCount}</span>
+                  <span className="text-xs text-[#4B5563]">{cat.productCount}</span>
                 </button>
               ))
             )}
@@ -238,7 +284,7 @@ export const ProductsPage: React.FC = () => {
 
       {/* Price Range */}
       <div className="border-t border-gray-100 pt-5">
-        <h3 className="text-xs font-semibold tracking-wider text-[#6B7280] uppercase">
+        <h3 className="text-xs font-semibold tracking-wider text-[#4B5563] uppercase">
           Price Range (₹)
         </h3>
         <div className="mt-3 grid grid-cols-2 gap-2.5">
@@ -252,7 +298,7 @@ export const ProductsPage: React.FC = () => {
               setMinPrice(e.target.value);
               setPage(1);
             }}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-[#4F46E5] focus:outline-none"
+            className="min-h-11 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-[#1F2937] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/20"
           />
           <input
             type="number"
@@ -264,14 +310,19 @@ export const ProductsPage: React.FC = () => {
               setMaxPrice(e.target.value);
               setPage(1);
             }}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-[#4F46E5] focus:outline-none"
+            className="min-h-11 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-[#1F2937] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/20"
           />
         </div>
+        {priceRangeInvalid && (
+          <p className="mt-2 text-xs font-medium text-[#B91C1C]" role="alert">
+            Minimum price cannot exceed maximum price.
+          </p>
+        )}
       </div>
 
       {/* Availability */}
       <div className="border-t border-gray-100 pt-5">
-        <label className="flex cursor-pointer items-center justify-between gap-3">
+        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
           <span className="text-sm font-medium text-[#1F2937]">In Stock Only</span>
           <input
             type="checkbox"
@@ -288,14 +339,14 @@ export const ProductsPage: React.FC = () => {
   );
 
   return (
-    <div className="w-full px-4 py-10 sm:px-6 lg:px-10">
+    <div className="sk-page-container py-10">
       {/* Page Header */}
       <div className="flex flex-col gap-4 border-b border-gray-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-[#111827] sm:text-[34px]">
             Shop Catalog
           </h1>
-          <p className="mt-1 text-sm text-[#6B7280]">
+          <p className="mt-1 text-sm text-[#4B5563]">
             Showing {result.items.length} of {result.totalItems} curated products
           </p>
         </div>
@@ -320,7 +371,7 @@ export const ProductsPage: React.FC = () => {
               setSortBy(normalizeSort(e.target.value));
               setPage(1);
             }}
-            className="h-10 rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-sm leading-normal font-medium text-[#1F2937] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-indigo-100"
+            className="sk-select"
           >
             <option value="featured">Sort: Featured</option>
             <option value="newest">Sort: Newest</option>
@@ -331,14 +382,82 @@ export const ProductsPage: React.FC = () => {
           <Button
             variant="outline"
             size="md"
+            aria-expanded={mobileFiltersOpen}
             onClick={() => setMobileFiltersOpen((prev) => !prev)}
             leftIcon={<SlidersHorizontal className="h-4 w-4" />}
             className="lg:hidden"
           >
-            Filters
+            {activeFilterCount > 0 ? `Filters (${activeFilterCount})` : 'Filters'}
           </Button>
         </div>
       </div>
+
+      {/* Active Filter Chips */}
+      {activeFilterCount > 0 && (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-[#4B5563]">Active filters:</span>
+          {selectedCategoryName && (
+            <button
+              type="button"
+              onClick={() => handleCategorySelect('all')}
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#4338CA] hover:bg-indigo-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]"
+            >
+              <span>Category: {selectedCategoryName}</span>
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
+          {search.trim() && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('');
+                setPage(1);
+              }}
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#4338CA] hover:bg-indigo-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]"
+            >
+              <span>Search: {search.trim()}</span>
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
+          {(minPrice.trim() || maxPrice.trim()) && (
+            <button
+              type="button"
+              onClick={() => {
+                setMinPrice('');
+                setMaxPrice('');
+                setPage(1);
+              }}
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#4338CA] hover:bg-indigo-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]"
+            >
+              <span>
+                Price: {minPrice.trim() ? `₹${minPrice.trim()}` : 'Any'} –{' '}
+                {maxPrice.trim() ? `₹${maxPrice.trim()}` : 'Any'}
+              </span>
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
+          {inStockOnly && (
+            <button
+              type="button"
+              onClick={() => {
+                setInStockOnly(false);
+                setPage(1);
+              }}
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#4338CA] hover:bg-indigo-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]"
+            >
+              <span>In Stock Only</span>
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleResetFilters}
+            className="px-2 py-1 text-xs font-semibold text-[#4B5563] underline hover:text-[#111827]"
+          >
+            Clear all
+          </button>
+        </div>
+      )}
 
       {/* Mobile Collapsible Filters */}
       {mobileFiltersOpen && (
@@ -347,7 +466,7 @@ export const ProductsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setMobileFiltersOpen(false)}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#6B7280]"
+              className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-[#4B5563] hover:text-[#111827]"
             >
               <X className="h-4 w-4" /> Close Filters
             </button>
@@ -362,10 +481,14 @@ export const ProductsPage: React.FC = () => {
 
         <div className="lg:col-span-9">
           {loading ? (
-            <LoadingSpinner size="lg" label="Loading products..." />
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+              {Array.from({ length: PAGE_SIZE }, (_, idx) => (
+                <ProductCardSkeleton key={idx} />
+              ))}
+            </div>
           ) : error ? (
             <EmptyState
-              icon={<AlertCircle className="h-7 w-7 text-[#DC2626]" />}
+              icon={<AlertCircle className="h-7 w-7 text-[#B91C1C]" />}
               title="Unable to load products"
               description={error}
               action={
@@ -390,8 +513,12 @@ export const ProductsPage: React.FC = () => {
                 currentPage={result.currentPage}
                 totalPages={result.totalPages}
                 onPageChange={(nextPage) => {
+                  const prefersReduced =
+                    typeof window !== 'undefined' &&
+                    typeof window.matchMedia === 'function' &&
+                    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                   setPage(nextPage);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
                 }}
               />
             </>
