@@ -5,7 +5,12 @@ import { Product } from '../../types';
 import { useStoreData } from '../../hooks/useStoreData';
 import { normalizeAxiosError } from '../../services/apiClient';
 import { productService } from '../../services/productService';
-import { Button, EmptyState, LoadingSpinner } from '../../components/common';
+import {
+  Button,
+  CategoryCardSkeleton,
+  EmptyState,
+  ProductCardSkeleton,
+} from '../../components/common';
 import { HeroBanner } from '../../components/customer/HeroBanner';
 import { BenefitsBar } from '../../components/customer/BenefitsBar';
 import { CategoryCard } from '../../components/customer/CategoryCard';
@@ -63,10 +68,10 @@ export const HomePage: React.FC = () => {
       <BenefitsBar />
 
       {/* Product Categories */}
-      <section id="categories" className="w-full px-4 pt-12 sm:px-6 lg:px-10">
+      <section id="categories" className="sk-page-container pt-12">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <span className="text-xs font-semibold tracking-wider text-[#4F46E5] uppercase">
+            <span className="text-xs font-semibold tracking-wider text-[#4338CA] uppercase">
               Browse Departments
             </span>
             <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#111827] sm:text-3xl">
@@ -83,9 +88,13 @@ export const HomePage: React.FC = () => {
         </div>
 
         {categoriesLoading ? (
-          <LoadingSpinner label="Loading categories..." />
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+            {Array.from({ length: 6 }, (_, idx) => (
+              <CategoryCardSkeleton key={idx} />
+            ))}
+          </div>
         ) : categoriesError ? (
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-[#DC2626]">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-4 text-sm text-[#B91C1C]">
             <div className="flex items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{categoriesError}</span>
@@ -111,10 +120,10 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* Featured Products */}
-      <section className="w-full px-4 pt-14 sm:px-6 lg:px-10">
+      <section className="sk-page-container pt-14">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <span className="text-xs font-semibold tracking-wider text-[#4F46E5] uppercase">
+            <span className="text-xs font-semibold tracking-wider text-[#4338CA] uppercase">
               Handpicked Selection
             </span>
             <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#111827] sm:text-3xl">
@@ -131,9 +140,13 @@ export const HomePage: React.FC = () => {
         </div>
 
         {featuredLoading ? (
-          <LoadingSpinner label="Loading featured products..." />
+          <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true">
+            {Array.from({ length: 4 }, (_, idx) => (
+              <ProductCardSkeleton key={idx} />
+            ))}
+          </div>
         ) : featuredError ? (
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-[#DC2626]">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-4 text-sm text-[#B91C1C]">
             <div className="flex items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{featuredError}</span>
@@ -166,10 +179,10 @@ export const HomePage: React.FC = () => {
       <PromoBanner />
 
       {/* Trending Products */}
-      <section className="w-full px-4 pt-4 sm:px-6 lg:px-10">
+      <section className="sk-page-container pt-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <span className="text-xs font-semibold tracking-wider text-[#4F46E5] uppercase">
+            <span className="text-xs font-semibold tracking-wider text-[#4338CA] uppercase">
               Customer Favorites
             </span>
             <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#111827] sm:text-3xl">
@@ -186,9 +199,13 @@ export const HomePage: React.FC = () => {
         </div>
 
         {trendingLoading ? (
-          <LoadingSpinner label="Loading trending products..." />
+          <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true">
+            {Array.from({ length: 4 }, (_, idx) => (
+              <ProductCardSkeleton key={idx} />
+            ))}
+          </div>
         ) : trendingError ? (
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-[#DC2626]">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-4 text-sm text-[#B91C1C]">
             <div className="flex items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{trendingError}</span>

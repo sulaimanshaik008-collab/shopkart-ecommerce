@@ -242,6 +242,7 @@ const HeroAdCarousel: React.FC<HeroAdCarouselProps> = memo(({ slides }) => {
           const isClone = slideCount > 1 && (idx === 0 || idx === extendedSlides.length - 1);
           const isCurrent =
             slideCount <= 1 ? idx === 0 : idx === activeSlideIndex + 1;
+          const HeadingTag = isCurrent && !isClone ? 'h1' : 'h2';
 
           return (
             <div
@@ -252,6 +253,8 @@ const HeroAdCarousel: React.FC<HeroAdCarouselProps> = memo(({ slides }) => {
               <img
                 src={slide.imageUrl || FALLBACK_HERO_IMAGE}
                 alt={slide.imageAlt}
+                loading={idx === 1 ? 'eager' : 'lazy'}
+                decoding="async"
                 onError={(e) => {
                   e.currentTarget.src = FALLBACK_HERO_IMAGE;
                 }}
@@ -261,21 +264,15 @@ const HeroAdCarousel: React.FC<HeroAdCarouselProps> = memo(({ slides }) => {
                 className={`absolute inset-0 bg-gradient-to-r ${slide.accentGradient}`}
               />
 
-              <div className="relative z-10 flex min-h-[400px] flex-col justify-center px-6 pt-10 pb-20 sm:min-h-[440px] sm:px-10 sm:pt-12 sm:pb-20 lg:px-20 lg:pb-16">
+              <div className="relative z-10 flex min-h-[400px] flex-col justify-center px-6 pt-10 pb-24 sm:min-h-[440px] sm:px-10 sm:pt-12 sm:pb-24 lg:px-20 lg:pb-16">
                 <div className="inline-flex w-fit items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-indigo-200 backdrop-blur-xs">
-                  <Sparkles className="h-3.5 w-3.5 text-indigo-300" />
+                  <Sparkles className="h-3.5 w-3.5 text-indigo-300" aria-hidden="true" />
                   <span>{slide.badge}</span>
                 </div>
 
-                {idx === 1 || (slideCount <= 1 && idx === 0) ? (
-                  <h1 className="mt-5 max-w-xl text-3xl font-extrabold tracking-tight text-white sm:text-5xl sm:leading-[1.12]">
-                    {slide.headline}
-                  </h1>
-                ) : (
-                  <h2 className="mt-5 max-w-xl text-3xl font-extrabold tracking-tight text-white sm:text-5xl sm:leading-[1.12]">
-                    {slide.headline}
-                  </h2>
-                )}
+                <HeadingTag className="mt-5 max-w-xl text-3xl font-extrabold tracking-tight text-white sm:text-5xl sm:leading-[1.12]">
+                  {slide.headline}
+                </HeadingTag>
 
                 <p className="mt-4 max-w-lg text-sm leading-relaxed text-gray-200 sm:text-base">
                   {slide.description}
@@ -285,7 +282,7 @@ const HeroAdCarousel: React.FC<HeroAdCarouselProps> = memo(({ slides }) => {
                   <Link
                     to={slide.primaryCtaPath}
                     tabIndex={isCurrent ? 0 : -1}
-                    className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#4F46E5] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#4338CA] sm:text-base"
+                    className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#4F46E5] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors motion-reduce:transition-none hover:bg-[#4338CA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:text-base"
                   >
                     <span>{slide.primaryCtaLabel}</span>
                     <ArrowRight className="h-4 w-4" />
@@ -293,7 +290,7 @@ const HeroAdCarousel: React.FC<HeroAdCarouselProps> = memo(({ slides }) => {
                   <Link
                     to={slide.secondaryCtaPath}
                     tabIndex={isCurrent ? 0 : -1}
-                    className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-6 py-3 text-sm font-semibold text-white backdrop-blur-xs transition-colors hover:bg-white/20 sm:text-base"
+                    className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-6 py-3 text-sm font-semibold text-white backdrop-blur-xs transition-colors motion-reduce:transition-none hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:text-base"
                   >
                     <span>{slide.secondaryCtaLabel}</span>
                   </Link>
@@ -383,7 +380,7 @@ export const HeroBanner: React.FC = () => {
   }, [electronicsId, homeId]);
 
   return (
-    <section className="w-full px-4 pt-6 pb-8 sm:px-6 lg:px-10">
+    <section className="sk-page-container pt-6 pb-8">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Primary Automatic Promotional Carousel */}
         <HeroAdCarousel slides={slides} />
@@ -392,21 +389,23 @@ export const HeroBanner: React.FC = () => {
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:col-span-4 lg:grid-cols-1">
           <Link
             to={electronicsId ? `/products?category=${encodeURIComponent(electronicsId)}` : '/products'}
-            className="group relative flex min-h-[208px] flex-col justify-between overflow-hidden rounded-3xl bg-white p-6 shadow-xs ring-1 ring-gray-200 transition-shadow hover:shadow-md"
+            className="group relative flex min-h-[208px] flex-col justify-between overflow-hidden rounded-3xl bg-white p-6 shadow-xs ring-1 ring-gray-200 transition-shadow motion-reduce:transition-none hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]"
           >
             <img
               src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80"
               alt="Wireless Audio Series"
-              className="absolute right-0 bottom-0 h-32 w-32 translate-x-3 translate-y-3 rounded-tl-3xl object-cover opacity-90 transition-transform duration-300 group-hover:scale-105 sm:h-36 sm:w-36"
+              loading="lazy"
+              decoding="async"
+              className="absolute right-0 bottom-0 h-28 w-28 translate-x-2 translate-y-2 rounded-tl-3xl object-cover opacity-90 transition-transform duration-300 motion-reduce:transition-none motion-reduce:transform-none group-hover:scale-105 sm:h-36 sm:w-36 sm:translate-x-3 sm:translate-y-3"
             />
-            <div className="relative z-10 max-w-[60%]">
-              <span className="inline-block rounded-full bg-[#EEF2FF] px-2.5 py-1 text-xs font-bold text-[#4F46E5] uppercase">
+            <div className="relative z-10 max-w-[66%] pr-2 sm:max-w-[62%]">
+              <span className="inline-block rounded-full bg-[#EEF2FF] px-2.5 py-1 text-xs font-bold text-[#4338CA] uppercase">
                 Up to 25% Off
               </span>
               <h2 className="mt-3 text-xl font-bold text-[#111827]">
                 Studio Audio & Tech
               </h2>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-[#6B7280]">
+              <p className="mt-1.5 text-[13px] leading-relaxed text-[#4B5563]">
                 Flagship headphones, keyboards & smart wearables.
               </p>
             </div>
@@ -417,25 +416,27 @@ export const HeroBanner: React.FC = () => {
 
           <Link
             to={homeId ? `/products?category=${encodeURIComponent(homeId)}` : '/products'}
-            className="group relative flex min-h-[208px] flex-col justify-between overflow-hidden rounded-3xl bg-[#EEF2FF] p-6 ring-1 ring-indigo-100 transition-shadow hover:shadow-md"
+            className="group relative flex min-h-[208px] flex-col justify-between overflow-hidden rounded-3xl bg-[#EEF2FF] p-6 ring-1 ring-indigo-100 transition-shadow motion-reduce:transition-none hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]"
           >
             <img
               src="https://images.unsplash.com/photo-1517668808822-9ebb02f2a0e6?auto=format&fit=crop&w=800&q=80"
               alt="Barista Espresso Maker"
-              className="absolute right-0 bottom-0 h-32 w-32 translate-x-3 translate-y-3 rounded-tl-3xl object-cover opacity-90 transition-transform duration-300 group-hover:scale-105 sm:h-36 sm:w-36"
+              loading="lazy"
+              decoding="async"
+              className="absolute right-0 bottom-0 h-28 w-28 translate-x-2 translate-y-2 rounded-tl-3xl object-cover opacity-90 transition-transform duration-300 motion-reduce:transition-none motion-reduce:transform-none group-hover:scale-105 sm:h-36 sm:w-36 sm:translate-x-3 sm:translate-y-3"
             />
-            <div className="relative z-10 max-w-[60%]">
+            <div className="relative z-10 max-w-[66%] pr-2 sm:max-w-[62%]">
               <span className="inline-block rounded-full bg-white px-2.5 py-1 text-xs font-bold text-[#111827] uppercase">
                 Best Seller
               </span>
               <h2 className="mt-3 text-xl font-bold text-[#111827]">
                 Modern Home Craft
               </h2>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-[#6B7280]">
+              <p className="mt-1.5 text-[13px] leading-relaxed text-[#4B5563]">
                 Precision espresso makers & smart air purifiers.
               </p>
             </div>
-            <span className="relative z-10 mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[#4F46E5]">
+            <span className="relative z-10 mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[#4338CA]">
               Explore Home <ArrowRight className="h-4 w-4" />
             </span>
           </Link>
