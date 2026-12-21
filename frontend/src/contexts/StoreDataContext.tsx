@@ -9,10 +9,6 @@ import {
   PaymentMethod,
   Product,
 } from '../types';
-import { INITIAL_CATEGORIES } from '../data/categories';
-import { INITIAL_PRODUCTS } from '../data/products';
-import { INITIAL_CUSTOMERS } from '../data/customers';
-import { INITIAL_ORDERS } from '../data/orders';
 import { IS_MOCK_MODE, normalizeAxiosError } from '../services/apiClient';
 import { categoryService } from '../services/categoryService';
 import { productService } from '../services/productService';
@@ -102,24 +98,30 @@ function fetchProductsDeduplicated(): Promise<Product[]> {
 }
 
 export const StoreDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [products, setProducts] = useState<Product[]>(
-    IS_MOCK_MODE ? INITIAL_PRODUCTS : []
-  );
-  const [categories, setCategories] = useState<Category[]>(
-    IS_MOCK_MODE ? INITIAL_CATEGORIES : []
-  );
-  const [categoriesLoading, setCategoriesLoading] = useState<boolean>(!IS_MOCK_MODE);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState<boolean>(true);
   const [categoriesError, setCategoriesError] = useState<string | null>(null);
-  const [productsLoading, setProductsLoading] = useState<boolean>(!IS_MOCK_MODE);
+  const [productsLoading, setProductsLoading] = useState<boolean>(true);
   const [productsError, setProductsError] = useState<string | null>(null);
-  const [customers] = useState<Customer[]>(INITIAL_CUSTOMERS);
-  const [orders, setOrders] = useState<Order[]>(INITIAL_ORDERS);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
   const isMountedRef = useRef(true);
 
   const reloadCatalog = useCallback(async () => {
     if (IS_MOCK_MODE) {
+      const [{ INITIAL_CATEGORIES }, { INITIAL_PRODUCTS }, { INITIAL_CUSTOMERS }, { INITIAL_ORDERS }] =
+        await Promise.all([
+          import('../data/categories'),
+          import('../data/products'),
+          import('../data/customers'),
+          import('../data/orders'),
+        ]);
+      if (!isMountedRef.current) return;
       setCategories(INITIAL_CATEGORIES);
       setProducts(INITIAL_PRODUCTS);
+      setCustomers(INITIAL_CUSTOMERS);
+      setOrders(INITIAL_ORDERS);
       setCategoriesLoading(false);
       setProductsLoading(false);
       setCategoriesError(null);

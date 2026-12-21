@@ -18,9 +18,10 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-10" role="status">
       <div
-        className={`animate-spin rounded-full border-[#4F46E5] border-t-transparent ${SIZE_CLASSES[size]}`}
+        aria-hidden="true"
+        className={`animate-spin motion-reduce:animate-none rounded-full border-[#4F46E5] border-t-transparent ${SIZE_CLASSES[size]}`}
       />
-      {label && <p className="text-sm font-medium text-[#6B7280]">{label}</p>}
+      {label && <p className="text-sm font-medium text-[#4B5563]">{label}</p>}
     </div>
   );
 };

@@ -2,6 +2,7 @@ export * from './Button';
 export * from './Input';
 export * from './Modal';
 export * from './LoadingSpinner';
+export * from './Skeleton';
 export * from './EmptyState';
 export * from './Pagination';
 export * from './StatusBadge';
