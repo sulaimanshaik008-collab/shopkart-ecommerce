@@ -1,6 +1,6 @@
 # ShopKart – Entity-Relationship Diagram (MySQL 8)
 
-This ER diagram covers all **16 normalized tables** across the 7 ShopKart database modules (`InnoDB`, `utf8mb4`).
+This ER diagram documents all **22 normalized InnoDB (`utf8mb4`) tables** defined across the core baseline schema ([schema.sql](./schema.sql)) and the additive Phase 7 migrations ([V007_1](./migrations/V007_1__payment_gateway_columns_and_transactions.sql)–[V007_6](./migrations/V007_6__review_moderation_fields.sql)).
 
 ```mermaid
 erDiagram
@@ -10,7 +10,13 @@ erDiagram
     USERS ||--o| WISHLISTS : "owns"
     USERS ||--o{ ORDERS : "places"
     USERS ||--o{ REVIEWS : "writes"
+    USERS ||--o{ REVIEWS : "moderates (optional)"
     USERS ||--o{ STOCK_MOVEMENTS : "performs (optional)"
+    USERS ||--o{ CANCELLATION_REQUESTS : "submits"
+    USERS ||--o{ CANCELLATION_REQUESTS : "reviews (optional)"
+    USERS ||--o{ REFUNDS : "initiates (optional)"
+    USERS ||--o{ SHIPMENT_STATUS_HISTORY : "updates (optional)"
+    USERS ||--o{ EMAIL_NOTIFICATIONS : "receives (optional)"
 
     CATEGORIES ||--o{ PRODUCTS : "contains"
     PRODUCTS ||--o{ PRODUCT_IMAGES : "has gallery"
@@ -24,8 +30,18 @@ erDiagram
     CARTS ||--o{ CART_ITEMS : "contains"
     WISHLISTS ||--o{ WISHLIST_ITEMS : "contains"
     ADDRESSES ||--o{ ORDERS : "referenced by (nullable)"
+
     ORDERS ||--o{ ORDER_ITEMS : "contains"
     ORDERS ||--o{ PAYMENTS : "paid via"
+    ORDERS ||--o{ PAYMENT_TRANSACTIONS : "logs events"
+    ORDERS ||--o{ CANCELLATION_REQUESTS : "requested for"
+    ORDERS ||--o{ REFUNDS : "refunded for"
+    ORDERS ||--o| SHIPMENTS : "fulfilled by"
+
+    PAYMENTS ||--o{ PAYMENT_TRANSACTIONS : "tracks attempts"
+    PAYMENTS ||--o{ REFUNDS : "reversed by"
+    CANCELLATION_REQUESTS ||--o{ REFUNDS : "triggers (optional)"
+    SHIPMENTS ||--o{ SHIPMENT_STATUS_HISTORY : "records timeline"
 
     ROLES {
         bigint id PK
@@ -53,10 +69,12 @@ erDiagram
         varchar recipient_name
         varchar phone
         varchar street
+        varchar address_line2
         varchar city
         varchar state
         varchar postal_code
         varchar country
+        enum address_type
         boolean is_default
         timestamp created_at
         timestamp updated_at
@@ -195,12 +213,92 @@ erDiagram
         enum payment_method
         varchar provider
         varchar provider_reference
+        varchar gateway_order_id
+        varchar gateway_payment_id
+        varchar payment_session_id
         decimal amount
         char currency
         enum status
+        varchar failure_reason
+        text gateway_metadata
         timestamp paid_at
         timestamp created_at
         timestamp updated_at
+    }
+
+    PAYMENT_TRANSACTIONS {
+        bigint id PK
+        bigint payment_id FK
+        bigint order_id FK
+        enum transaction_type
+        varchar gateway_provider
+        varchar gateway_order_id
+        varchar gateway_payment_id
+        varchar webhook_event_id UK
+        decimal amount
+        char currency
+        varchar status
+        boolean signature_verified
+        boolean simulated
+        varchar details
+        timestamp created_at
+    }
+
+    CANCELLATION_REQUESTS {
+        bigint id PK
+        bigint order_id FK
+        bigint user_id FK
+        varchar reason
+        enum status
+        varchar admin_note
+        bigint reviewed_by FK
+        timestamp reviewed_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    REFUNDS {
+        bigint id PK
+        bigint order_id FK
+        bigint payment_id FK
+        bigint cancellation_request_id FK
+        decimal amount
+        char currency
+        varchar provider
+        varchar gateway_refund_id
+        varchar refund_reference UK
+        enum status
+        boolean simulated
+        varchar reason
+        bigint initiated_by FK
+        timestamp processed_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    SHIPMENTS {
+        bigint id PK
+        bigint order_id FK
+        varchar carrier_name
+        varchar tracking_number
+        enum tracking_mode
+        enum status
+        timestamp shipped_at
+        date estimated_delivery_date
+        timestamp delivered_at
+        varchar notes
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    SHIPMENT_STATUS_HISTORY {
+        bigint id PK
+        bigint shipment_id FK
+        enum status
+        varchar location
+        varchar note
+        bigint updated_by FK
+        timestamp created_at
     }
 
     REVIEWS {
@@ -211,35 +309,41 @@ erDiagram
         varchar title
         text comment
         boolean is_verified_purchase
+        enum status
+        varchar moderation_reason
+        bigint moderated_by FK
+        timestamp moderated_at
         timestamp created_at
         timestamp updated_at
     }
+
+    EMAIL_NOTIFICATIONS {
+        bigint id PK
+        bigint user_id FK
+        varchar recipient_email
+        enum event_type
+        varchar event_key UK
+        varchar reference_type
+        bigint reference_id
+        varchar subject
+        text text_body
+        text html_body
+        varchar provider
+        enum delivery_status
+        varchar error_message
+        timestamp sent_at
+        timestamp created_at
+    }
 ```
 
-## Cardinality Decisions Summary
+## Cardinality & Domain Summary
 
-| Relationship | Cardinality | Rationale |
+| Domain | Tables | Key Constraints & Rationale |
 | --- | --- | --- |
-| `roles` → `users` | `1:N` | Each user has one primary role (`ROLE_CUSTOMER` or `ROLE_ADMIN`), matching `AuthUser.role`. |
-| `users` → `addresses` | `1:N` | A customer can maintain multiple shipping addresses with one marked `is_default`. |
-| `categories` → `products` | `1:N` | Each product belongs to a single primary department category. |
-| `products` → `product_images` | `1:N` | Supports multi-image product detail galleries with `sort_order` and `is_primary`. |
-| `products` ↔ `inventory` | `1:1` | Enforced via `UNIQUE (product_id)`; isolates high-contention stock row locks from catalog reads. |
-| `products` → `stock_movements` | `1:N` | Immutable ledger of every restock, order deduction, cancellation restore, refund restore, or manual adjustment. |
-| `users` ↔ `carts` | `1:1` | Enforced via `UNIQUE (user_id)`; each user owns one active persistent cart. |
-| `carts` → `cart_items` | `1:N` | Each cart contains zero or more distinct products (`UNIQUE (cart_id, product_id)`). |
-| `users` ↔ `wishlists` | `1:1` | Enforced via `UNIQUE (user_id)`; separates wishlist container from saved `wishlist_items`. |
-| `wishlists` → `wishlist_items` | `1:N` | Prevents duplicate saved products per wishlist (`UNIQUE (wishlist_id, product_id)`). |
-| `users` → `orders` | `1:N` | A customer places many orders over time (`ON DELETE RESTRICT` preserves order history). |
-| `orders` → `order_items` | `1:N` | Captures immutable line-item snapshots (`product_name`, `sku`, `unit_price`, `line_total`). |
-| `orders` → `payments` | `1:N` | Supports payment retries, authorizations, captures, and refunds over an order's lifecycle. |
-| `users` / `products` → `reviews` | `1:N` | Each user may write one review per product (`UNIQUE (user_id, product_id)`). |
-
-## Phase 7 Additive Tables (`database/migrations/V007_1`–`V007_6`)
-
-- `payment_transactions` (`N:1` → `payments`, `orders`): Immutable gateway attempt, HMAC verification, webhook deduplication (`UNIQUE (webhook_event_id)`), and refund audit log.
-- `cancellation_requests` (`N:1` → `orders`, `users`): Customer cancellation request and admin decision tracking.
-- `refunds` (`N:1` → `orders`, `payments`, nullable `cancellation_requests`): Gateway or clearly marked simulated refund execution records (`UNIQUE (refund_reference)`).
-- `shipments` (`1:1` → `orders`) & `shipment_status_history` (`N:1` → `shipments`): Manual admin carrier tracking (`tracking_mode = 'MANUAL_ADMIN'`) and chronological status events.
-- `email_notifications` (`N:1` → `users` nullable): Deduplicated transactional email audit log (`UNIQUE (event_key)`) across 9 lifecycle events.
-- Additive column updates on `payments` (gateway IDs/session/failure reason), `addresses` (`address_line2`, `address_type`), and `reviews` (`status`, `moderation_reason`, `moderated_by`, `moderated_at`).
+| Identity & Access | `roles`, `users`, `addresses` | `users.role_id` (`N:1`) enforces single-role RBAC (`ROLE_CUSTOMER`, `ROLE_ADMIN`); `addresses` supports customer shipping address book CRUD (`address_line2`, `address_type`, `is_default`). |
+| Catalogue & Inventory | `categories`, `products`, `product_images`, `inventory`, `stock_movements` | `inventory` is `1:1` per product (`UNIQUE(product_id)`) to isolate pessimistic row locks; `stock_movements` stores an immutable inventory audit ledger. |
+| Cart & Wishlist | `carts`, `cart_items`, `wishlists`, `wishlist_items` | One cart and one wishlist per user (`UNIQUE(user_id)`), with composite uniqueness preventing duplicate product rows inside a container. |
+| Orders & Payments | `orders`, `order_items`, `payments`, `payment_transactions` | `order_items` captures immutable SKU/price snapshots; `payments` stores checkout attempts; `payment_transactions` logs HMAC verification and enforces webhook idempotency (`UNIQUE(webhook_event_id)`). |
+| Cancellations & Refunds | `cancellation_requests`, `refunds` | Links customer cancellation workflows to optional refunds and single-use stock restoration while preserving auditability (`ON DELETE RESTRICT` on financial records). |
+| Shipments | `shipments`, `shipment_status_history` | One shipment per order (`UNIQUE(order_id)`) supporting `MANUAL_ADMIN` tracking and ordered milestone history rows. |
+| Reviews & Notifications | `reviews`, `email_notifications` | Enforces one review per user per product (`UNIQUE(user_id, product_id)`) with moderation workflow; `email_notifications` deduplicates lifecycle alerts via `UNIQUE(event_key)`. |
