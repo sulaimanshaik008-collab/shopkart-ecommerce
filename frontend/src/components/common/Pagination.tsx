@@ -19,14 +19,14 @@ export const Pagination: React.FC<PaginationProps> = ({
   return (
     <nav
       aria-label="Pagination"
-      className="flex items-center justify-center gap-1.5 pt-6"
+      className="flex flex-wrap items-center justify-center gap-1.5 pt-6"
     >
       <button
         type="button"
         onClick={() => onPageChange(currentPage - 1)}
         disabled={currentPage <= 1}
         aria-label="Previous page"
-        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-gray-300 bg-white text-[#1F2937] transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 sm:h-10 sm:w-10"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-gray-300 bg-white text-[#1F2937] transition-colors motion-reduce:transition-none hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-40"
       >
         <ChevronLeft className="h-4 w-4" />
       </button>
@@ -39,7 +39,7 @@ export const Pagination: React.FC<PaginationProps> = ({
             type="button"
             onClick={() => onPageChange(page)}
             aria-current={isActive ? 'page' : undefined}
-            className={`inline-flex h-11 min-w-11 items-center justify-center rounded-xl px-3.5 text-sm font-medium transition-colors sm:h-10 sm:min-w-10 ${
+            className={`inline-flex h-11 min-w-11 items-center justify-center rounded-xl px-3.5 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] focus-visible:ring-offset-1 ${
               isActive
                 ? 'bg-[#4F46E5] text-white shadow-xs'
                 : 'border border-gray-300 bg-white text-[#1F2937] hover:bg-gray-50'
@@ -55,7 +55,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         onClick={() => onPageChange(currentPage + 1)}
         disabled={currentPage >= totalPages}
         aria-label="Next page"
-        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-gray-300 bg-white text-[#1F2937] transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 sm:h-10 sm:w-10"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-gray-300 bg-white text-[#1F2937] transition-colors motion-reduce:transition-none hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-40"
       >
         <ChevronRight className="h-4 w-4" />
       </button>

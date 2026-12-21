@@ -8,11 +8,11 @@ export interface StatusBadgeProps {
 }
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  success: 'bg-green-50 text-[#16A34A] ring-green-600/20',
-  warning: 'bg-amber-50 text-amber-700 ring-amber-600/20',
-  error: 'bg-red-50 text-[#DC2626] ring-red-600/20',
-  info: 'bg-indigo-50 text-[#4F46E5] ring-indigo-600/20',
-  neutral: 'bg-gray-100 text-[#6B7280] ring-gray-500/20',
+  success: 'bg-[#F0FDF4] text-[#15803D] ring-[#15803D]/20',
+  warning: 'bg-[#FFFBEB] text-[#B45309] ring-[#B45309]/20',
+  error: 'bg-[#FEF2F2] text-[#B91C1C] ring-[#B91C1C]/20',
+  info: 'bg-[#EEF2FF] text-[#4338CA] ring-[#4338CA]/20',
+  neutral: 'bg-[#F3F4F6] text-[#4B5563] ring-[#4B5563]/20',
 };
 
 export const StatusBadge: React.FC<StatusBadgeProps> = ({ label, tone = 'neutral' }) => {

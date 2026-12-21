@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -17,9 +17,16 @@ export const Input: React.FC<InputProps> = ({
   id,
   className = '',
   required,
+  'aria-describedby': ariaDescribedByProp,
   ...props
 }) => {
-  const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
+  const generatedId = useId();
+  const slug = label ? label.toLowerCase().replace(/[^a-z0-9]+/g, '-') : undefined;
+  const inputId = id || (slug ? `${slug}-${generatedId}` : generatedId);
+  const errorId = error ? `${inputId}-error` : undefined;
+  const helperId = !error && helperText ? `${inputId}-helper` : undefined;
+  const describedBy =
+    [ariaDescribedByProp, errorId, helperId].filter(Boolean).join(' ') || undefined;
 
   return (
     <div className="w-full">
@@ -29,12 +36,12 @@ export const Input: React.FC<InputProps> = ({
           className="mb-1.5 block text-sm font-medium text-[#1F2937]"
         >
           {label}
-          {required && <span className="ml-1 text-[#DC2626]">*</span>}
+          {required && <span className="ml-1 text-[#B91C1C]">*</span>}
         </label>
       )}
       <div className="relative">
         {leftAdornment && (
-          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[#6B7280]">
+          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[#4B5563]">
             {leftAdornment}
           </div>
         )}
@@ -42,12 +49,13 @@ export const Input: React.FC<InputProps> = ({
           id={inputId}
           required={required}
           aria-invalid={Boolean(error)}
-          className={`min-h-11 w-full rounded-xl border bg-white py-2.5 text-sm text-[#1F2937] placeholder:text-[#6B7280] transition-colors focus:outline-none focus:ring-2 ${
+          aria-describedby={describedBy}
+          className={`min-h-11 w-full rounded-xl border bg-white py-2.5 text-sm text-[#1F2937] placeholder:text-[#4B5563]/75 transition-colors motion-reduce:transition-none focus:outline-none focus:ring-2 ${
             leftAdornment ? 'pl-10' : 'px-3.5'
           } ${rightAdornment ? 'pr-11' : 'pr-3.5'} ${
             error
-              ? 'border-[#DC2626] focus:border-[#DC2626] focus:ring-red-200'
-              : 'border-gray-300 focus:border-[#4F46E5] focus:ring-indigo-100'
+              ? 'border-[#B91C1C] focus:border-[#B91C1C] focus:ring-[#B91C1C]/20'
+              : 'border-gray-300 focus:border-[#4F46E5] focus:ring-[#4F46E5]/20'
           } ${className}`}
           {...props}
         />
@@ -57,8 +65,16 @@ export const Input: React.FC<InputProps> = ({
           </div>
         )}
       </div>
-      {error && <p className="mt-1.5 text-[13px] font-medium text-[#DC2626]">{error}</p>}
-      {!error && helperText && <p className="mt-1.5 text-[13px] text-[#6B7280]">{helperText}</p>}
+      {error && (
+        <p id={errorId} className="mt-1.5 text-[13px] font-medium text-[#B91C1C]">
+          {error}
+        </p>
+      )}
+      {!error && helperText && (
+        <p id={helperId} className="mt-1.5 text-[13px] text-[#4B5563]">
+          {helperText}
+        </p>
+      )}
     </div>
   );
 };
