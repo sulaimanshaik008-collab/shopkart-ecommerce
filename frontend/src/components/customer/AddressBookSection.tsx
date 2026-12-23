@@ -53,6 +53,7 @@ export const AddressBookSection: React.FC<AddressBookSectionProps> = ({
 
   const [deletingAddress, setDeletingAddress] = useState<CustomerAddress | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [settingDefaultId, setSettingDefaultId] = useState<string | null>(null);
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -128,7 +129,8 @@ export const AddressBookSection: React.FC<AddressBookSectionProps> = ({
   };
 
   const handleSetDefault = async (addressId: string) => {
-    if (IS_MOCK_MODE) return;
+    if (IS_MOCK_MODE || settingDefaultId) return;
+    setSettingDefaultId(addressId);
     setActionFeedback(null);
     setActionError(null);
     try {
@@ -137,6 +139,8 @@ export const AddressBookSection: React.FC<AddressBookSectionProps> = ({
       await onRefresh();
     } catch (err) {
       setActionError(normalizeAxiosError(err).message);
+    } finally {
+      setSettingDefaultId(null);
     }
   };
 
@@ -180,7 +184,7 @@ export const AddressBookSection: React.FC<AddressBookSectionProps> = ({
       {actionFeedback && (
         <div
           role="status"
-          className="mt-3 flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-3 py-2 text-xs font-medium text-[#16A34A]"
+          className="mt-3 flex items-center gap-2 rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-2 text-xs font-medium text-[#15803D]"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>{actionFeedback}</span>
@@ -190,7 +194,7 @@ export const AddressBookSection: React.FC<AddressBookSectionProps> = ({
       {actionError && (
         <div
           role="alert"
-          className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-[#DC2626]"
+          className="mt-3 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#B91C1C]"
         >
           {actionError}
         </div>
@@ -199,7 +203,7 @@ export const AddressBookSection: React.FC<AddressBookSectionProps> = ({
       {error ? (
         <div
           role="alert"
-          className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800"
+          className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2.5 text-xs text-[#B45309]"
         >
           <span>{error}</span>
           <Button
@@ -212,7 +216,7 @@ export const AddressBookSection: React.FC<AddressBookSectionProps> = ({
           </Button>
         </div>
       ) : addresses.length === 0 ? (
-        <p className="mt-3 text-xs text-[#6B7280]">
+        <p className="mt-3 text-xs text-[#4B5563]">
           No saved addresses on file. Add one here or enter a shipping address during checkout.
         </p>
       ) : (
@@ -233,7 +237,7 @@ export const AddressBookSection: React.FC<AddressBookSectionProps> = ({
                   )}
                 </span>
                 {addr.isDefault && (
-                  <span className="rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-xs font-semibold text-[#4F46E5]">
+                  <span className="rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-xs font-semibold text-[#4338CA]">
                     Default
                   </span>
                 )}
@@ -243,7 +247,7 @@ export const AddressBookSection: React.FC<AddressBookSectionProps> = ({
                 {addr.addressLine2 ? `, ${addr.addressLine2}` : ''}, {addr.city},{' '}
                 {addr.state} {addr.postalCode}
               </p>
-              <p className="mt-0.5 text-[#6B7280]">
+              <p className="mt-0.5 text-[#4B5563]">
                 {addr.country}
                 {addr.phone ? ` • ${addr.phone}` : ''}
               </p>
@@ -252,16 +256,17 @@ export const AddressBookSection: React.FC<AddressBookSectionProps> = ({
                   {!addr.isDefault && (
                     <button
                       type="button"
+                      disabled={settingDefaultId === addr.id}
                       onClick={() => void handleSetDefault(addr.id!)}
-                      className="min-h-8 rounded-md px-1.5 text-xs font-semibold text-[#4F46E5] hover:underline"
+                      className="min-h-10 rounded-lg px-2 text-xs font-semibold text-[#4338CA] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] disabled:opacity-50"
                     >
-                      Set Default
+                      {settingDefaultId === addr.id ? 'Updating...' : 'Set Default'}
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={() => openEditModal(addr)}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-xs font-semibold text-[#374151] hover:text-[#111827]"
+                    className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-[#374151] hover:text-[#111827] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]"
                   >
                     <Edit3 className="h-3.5 w-3.5" />
                     Edit
@@ -269,7 +274,7 @@ export const AddressBookSection: React.FC<AddressBookSectionProps> = ({
                   <button
                     type="button"
                     onClick={() => setDeletingAddress(addr)}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-xs font-semibold text-[#DC2626] hover:underline"
+                    className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-[#B91C1C] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C]"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Delete
@@ -287,6 +292,7 @@ export const AddressBookSection: React.FC<AddressBookSectionProps> = ({
         onClose={() => {
           if (!isSaving) setIsFormOpen(false);
         }}
+        preventClose={isSaving}
         title={editingId ? 'Edit Saved Address' : 'Add Delivery Address'}
         size="lg"
         footer={
@@ -294,13 +300,17 @@ export const AddressBookSection: React.FC<AddressBookSectionProps> = ({
             <Button variant="outline" onClick={() => setIsFormOpen(false)} disabled={isSaving}>
               Cancel
             </Button>
-            <Button onClick={(e) => void handleSave(e)} isLoading={isSaving}>
+            <Button type="submit" form="address-book-form" isLoading={isSaving}>
               {editingId ? 'Save Changes' : 'Save Address'}
             </Button>
           </>
         }
       >
-        <form onSubmit={(e) => void handleSave(e)} className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <form
+          id="address-book-form"
+          onSubmit={(e) => void handleSave(e)}
+          className="grid grid-cols-1 gap-3.5 sm:grid-cols-2"
+        >
           {submitError && (
             <div
               role="alert"
@@ -376,7 +386,7 @@ export const AddressBookSection: React.FC<AddressBookSectionProps> = ({
               id="address-type-select"
               value={form.addressType || 'HOME'}
               onChange={(e) => setForm((p) => ({ ...p, addressType: e.target.value as AddressType }))}
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-[#1F2937] focus:border-[#4F46E5] focus:outline-none"
+              className="sk-select w-full"
             >
               <option value="HOME">Home</option>
               <option value="WORK">Work</option>

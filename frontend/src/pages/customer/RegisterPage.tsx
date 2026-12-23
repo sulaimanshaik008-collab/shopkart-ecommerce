@@ -56,6 +56,7 @@ export const RegisterPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState<RegisterErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -127,7 +128,10 @@ export const RegisterPage: React.FC = () => {
       } else {
         navigate('/login', {
           replace: true,
-          state: { registeredMessage: 'Account created successfully. Please sign in.' },
+          state: {
+            from: state?.from,
+            registeredMessage: 'Account created successfully. Please sign in.',
+          },
         });
       }
     } catch (error) {
@@ -146,6 +150,9 @@ export const RegisterPage: React.FC = () => {
     }
   };
 
+  const passwordLongEnough = password.length >= 8;
+  const passwordsMatch = Boolean(confirmPassword) && password === confirmPassword;
+
   return (
     <div className="mx-auto flex min-h-[calc(100vh-13rem)] w-full max-w-[440px] flex-col justify-center px-4 py-10 sm:px-6 sm:py-12">
       <div className="w-full rounded-2xl border border-gray-200 bg-white p-8 shadow-sm sm:p-10">
@@ -156,7 +163,7 @@ export const RegisterPage: React.FC = () => {
           <h1 className="mt-5 text-2xl font-bold tracking-tight text-[#111827] sm:text-[26px]">
             Create Account
           </h1>
-          <p className="mt-1.5 text-sm leading-relaxed text-[#6B7280]">
+          <p className="mt-1.5 text-sm leading-relaxed text-[#4B5563]">
             Join ShopKart for faster checkout and order tracking
           </p>
         </div>
@@ -164,7 +171,7 @@ export const RegisterPage: React.FC = () => {
         {submitError && (
           <div
             role="alert"
-            className="mt-6 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-[13px] font-medium text-[#DC2626]"
+            className="mt-6 flex items-start gap-2.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-3.5 text-[13px] font-medium text-[#B91C1C]"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{submitError}</span>
@@ -177,7 +184,10 @@ export const RegisterPage: React.FC = () => {
             autoComplete="name"
             required
             value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
+            onChange={(e) => {
+              setFullName(e.target.value);
+              if (errors.fullName) setErrors((prev) => ({ ...prev, fullName: undefined }));
+            }}
             error={errors.fullName}
             placeholder="Elena Rostova"
             className="h-12 text-[15px]"
@@ -189,7 +199,10 @@ export const RegisterPage: React.FC = () => {
             autoComplete="email"
             required
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }));
+            }}
             error={errors.email}
             placeholder="elena@example.com"
             className="h-12 text-[15px]"
@@ -200,45 +213,88 @@ export const RegisterPage: React.FC = () => {
             type="tel"
             autoComplete="tel"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => {
+              setPhone(e.target.value);
+              if (errors.phone) setErrors((prev) => ({ ...prev, phone: undefined }));
+            }}
             error={errors.phone}
             placeholder="+91 98765 43210"
             className="h-12 text-[15px]"
           />
 
-          <Input
-            label="Password"
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="new-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            error={errors.password}
-            placeholder="Minimum 8 characters"
-            className="h-12 text-[15px]"
-            rightAdornment={
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#6B7280] transition-colors hover:bg-gray-100 hover:text-[#111827]"
+          <div>
+            <Input
+              label="Password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              required
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (errors.password) setErrors((prev) => ({ ...prev, password: undefined }));
+              }}
+              error={errors.password}
+              placeholder="Minimum 8 characters"
+              className="h-12 text-[15px]"
+              rightAdornment={
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="flex h-11 w-11 items-center justify-center rounded-xl text-[#4B5563] transition-colors hover:bg-gray-100 hover:text-[#111827] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]"
+                >
+                  {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+                </button>
+              }
+            />
+            {password.length > 0 && (
+              <p
+                className={`mt-1.5 text-xs font-medium ${
+                  passwordLongEnough ? 'text-[#15803D]' : 'text-[#4B5563]'
+                }`}
               >
-                {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
-              </button>
-            }
-          />
+                {passwordLongEnough ? '✓ At least 8 characters' : '• Use at least 8 characters'}
+              </p>
+            )}
+          </div>
 
-          <Input
-            label="Confirm Password"
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="new-password"
-            required
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            error={errors.confirmPassword}
-            placeholder="Re-enter password"
-            className="h-12 text-[15px]"
-          />
+          <div>
+            <Input
+              label="Confirm Password"
+              type={showConfirmPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              required
+              value={confirmPassword}
+              onChange={(e) => {
+                setConfirmPassword(e.target.value);
+                if (errors.confirmPassword) {
+                  setErrors((prev) => ({ ...prev, confirmPassword: undefined }));
+                }
+              }}
+              error={errors.confirmPassword}
+              placeholder="Re-enter password"
+              className="h-12 text-[15px]"
+              rightAdornment={
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  aria-label={showConfirmPassword ? 'Hide confirmation field' : 'Show confirmation field'}
+                  className="flex h-11 w-11 items-center justify-center rounded-xl text-[#4B5563] transition-colors hover:bg-gray-100 hover:text-[#111827] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]"
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff className="h-[18px] w-[18px]" />
+                  ) : (
+                    <Eye className="h-[18px] w-[18px]" />
+                  )}
+                </button>
+              }
+            />
+            {confirmPassword.length > 0 && password === confirmPassword && (
+              <p className="mt-1.5 text-xs font-medium text-[#15803D]">
+                {passwordsMatch ? '✓ Passwords match' : ''}
+              </p>
+            )}
+          </div>
 
           <div className="pt-1">
             <Button type="submit" size="lg" fullWidth isLoading={submitting}>
@@ -247,12 +303,12 @@ export const RegisterPage: React.FC = () => {
           </div>
         </form>
 
-        <p className="mt-6 text-center text-sm text-[#6B7280]">
+        <p className="mt-6 text-center text-sm text-[#4B5563]">
           Already have an account?{' '}
           <Link
             to="/login"
             state={state?.from ? { from: state.from } : undefined}
-            className="font-semibold text-[#4F46E5] hover:underline"
+            className="font-semibold text-[#4338CA] hover:underline"
           >
             Sign in
           </Link>

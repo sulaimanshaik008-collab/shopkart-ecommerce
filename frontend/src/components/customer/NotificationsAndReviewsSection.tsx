@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Bell, MessageSquare, RefreshCw, Star, Trash2 } from 'lucide-react';
 import { EmailNotification, ProductReview } from '../../types';
 import { IS_MOCK_MODE, normalizeAxiosError } from '../../services/apiClient';
 import { notificationService } from '../../services/notificationService';
 import { reviewService } from '../../services/reviewService';
 import { formatDate } from '../../utils/formatters';
-import { Button, StatusBadge, getWorkflowStatusTone } from '../common';
+import { Button, Modal, StatusBadge, getWorkflowStatusTone } from '../common';
 
 export const NotificationsAndReviewsSection: React.FC = () => {
   const [notifications, setNotifications] = useState<EmailNotification[]>([]);
@@ -15,6 +16,8 @@ export const NotificationsAndReviewsSection: React.FC = () => {
   const [myReviews, setMyReviews] = useState<ProductReview[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(!IS_MOCK_MODE);
   const [reviewsError, setReviewsError] = useState<string | null>(null);
+  const [deletingReview, setDeletingReview] = useState<ProductReview | null>(null);
+  const [isDeletingReview, setIsDeletingReview] = useState(false);
 
   const loadData = useCallback(async () => {
     if (IS_MOCK_MODE) {
@@ -52,12 +55,18 @@ export const NotificationsAndReviewsSection: React.FC = () => {
     void loadData();
   }, [loadData]);
 
-  const handleDeleteReview = async (reviewId: string) => {
+  const handleConfirmDeleteReview = async () => {
+    if (!deletingReview || isDeletingReview) return;
+    setIsDeletingReview(true);
     try {
-      await reviewService.deleteReview(reviewId);
-      setMyReviews((prev) => prev.filter((r) => r.id !== reviewId));
+      await reviewService.deleteReview(deletingReview.id);
+      setMyReviews((prev) => prev.filter((r) => r.id !== deletingReview.id));
+      setDeletingReview(null);
     } catch (err) {
       setReviewsError(normalizeAxiosError(err).message);
+      setDeletingReview(null);
+    } finally {
+      setIsDeletingReview(false);
     }
   };
 
@@ -85,11 +94,11 @@ export const NotificationsAndReviewsSection: React.FC = () => {
         </div>
 
         {notifLoading ? (
-          <p className="mt-4 text-xs text-[#6B7280]">Loading notification history...</p>
+          <p className="mt-4 text-xs text-[#4B5563]">Loading notification history...</p>
         ) : notifError ? (
-          <p className="mt-4 text-xs text-[#DC2626]">{notifError}</p>
+          <p className="mt-4 text-xs font-medium text-[#B91C1C]">{notifError}</p>
         ) : notifications.length === 0 ? (
-          <p className="mt-4 text-xs text-[#6B7280]">
+          <p className="mt-4 text-xs text-[#4B5563]">
             Transactional account, order, payment, refund, and shipment alerts will appear here.
           </p>
         ) : (
@@ -104,13 +113,13 @@ export const NotificationsAndReviewsSection: React.FC = () => {
                   <StatusBadge
                     label={
                       n.deliveryStatus === 'SKIPPED_UNCONFIGURED'
-                        ? 'RECORDED (SMTP UNSET)'
+                        ? 'LOGGED IN ACCOUNT'
                         : n.deliveryStatus
                     }
                     tone={getWorkflowStatusTone(n.deliveryStatus)}
                   />
                 </div>
-                <p className="mt-1 text-xs text-[#6B7280]">
+                <p className="mt-1 text-xs text-[#4B5563]">
                   {n.eventType} • {formatDate(n.createdAt)}
                 </p>
               </li>
@@ -129,11 +138,11 @@ export const NotificationsAndReviewsSection: React.FC = () => {
         </div>
 
         {reviewsLoading ? (
-          <p className="mt-4 text-xs text-[#6B7280]">Loading your reviews...</p>
+          <p className="mt-4 text-xs text-[#4B5563]">Loading your reviews...</p>
         ) : reviewsError ? (
-          <p className="mt-4 text-xs text-[#DC2626]">{reviewsError}</p>
+          <p className="mt-4 text-xs font-medium text-[#B91C1C]">{reviewsError}</p>
         ) : myReviews.length === 0 ? (
-          <p className="mt-4 text-xs text-[#6B7280]">
+          <p className="mt-4 text-xs text-[#4B5563]">
             You have not submitted any product reviews yet.
           </p>
         ) : (
@@ -144,22 +153,25 @@ export const NotificationsAndReviewsSection: React.FC = () => {
                 className="rounded-xl border border-gray-200 bg-[#F9FAFB] p-3.5 text-xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-[#111827]">
+                  <Link
+                    to={`/products/${review.productId}`}
+                    className="font-semibold text-[#111827] hover:text-[#4F46E5] hover:underline"
+                  >
                     {review.productName || `Product #${review.productId}`}
-                  </span>
+                  </Link>
                   <StatusBadge
                     label={review.status || 'APPROVED'}
                     tone={getWorkflowStatusTone(review.status || 'APPROVED')}
                   />
                 </div>
-                <div className="mt-1.5 flex items-center gap-1 text-amber-400">
+                <div className="mt-1.5 flex items-center gap-1 text-amber-500">
                   {Array.from({ length: 5 }).map((_, idx) => (
                     <Star
                       key={idx}
                       className={`h-3 w-3 ${idx < review.rating ? 'fill-current' : 'text-gray-300'}`}
                     />
                   ))}
-                  <span className="ml-1.5 text-xs text-[#6B7280]">
+                  <span className="ml-1.5 text-xs text-[#4B5563]">
                     {formatDate(review.createdAt)}
                   </span>
                 </div>
@@ -168,15 +180,15 @@ export const NotificationsAndReviewsSection: React.FC = () => {
                 )}
                 {review.comment && <p className="mt-1 text-[13px] text-[#4B5563]">{review.comment}</p>}
                 {review.moderationReason && (
-                  <p className="mt-1.5 rounded bg-red-50 px-2.5 py-1 text-xs text-[#DC2626]">
+                  <p className="mt-1.5 rounded bg-[#FEF2F2] px-2.5 py-1 text-xs text-[#B91C1C]">
                     Moderation note: {review.moderationReason}
                   </p>
                 )}
                 <div className="mt-2.5 flex justify-end">
                   <button
                     type="button"
-                    onClick={() => void handleDeleteReview(review.id)}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-xs font-semibold text-[#DC2626] hover:underline"
+                    onClick={() => setDeletingReview(review)}
+                    className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-[#B91C1C] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C]"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Delete Review
@@ -187,6 +199,45 @@ export const NotificationsAndReviewsSection: React.FC = () => {
           </ul>
         )}
       </section>
+
+      <Modal
+        isOpen={Boolean(deletingReview)}
+        onClose={() => {
+          if (!isDeletingReview) setDeletingReview(null);
+        }}
+        preventClose={isDeletingReview}
+        title="Delete Review?"
+        description="This permanently removes your review from the product page."
+        size="sm"
+        footer={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={isDeletingReview}
+              onClick={() => setDeletingReview(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              isLoading={isDeletingReview}
+              onClick={() => void handleConfirmDeleteReview()}
+            >
+              Delete Review
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-[#4B5563]">
+          Remove review for{' '}
+          <strong className="text-[#111827]">
+            {deletingReview?.productName || `Product #${deletingReview?.productId}`}
+          </strong>
+          ?
+        </p>
+      </Modal>
     </div>
   );
 };

@@ -107,11 +107,18 @@ export const AccountPage: React.FC = () => {
   const [orderTransactions, setOrderTransactions] = useState<PaymentTransaction[]>([]);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelBusy, setCancelBusy] = useState(false);
+  const cancelBusyRef = useRef(false);
   const [cancelFeedback, setCancelFeedback] = useState<string | null>(null);
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [retryPayBusy, setRetryPayBusy] = useState(false);
+  const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
+  const [orderStatusFilter, setOrderStatusFilter] = useState<string>('ALL');
 
   const userId = user?.id;
+
+  useEffect(() => {
+    setAvatarLoadFailed(false);
+  }, [user?.avatarUrl]);
 
   const loadAccountAddresses = useCallback(async () => {
     if (IS_MOCK_MODE || !isAuthenticated || !userId) {
@@ -285,11 +292,12 @@ export const AccountPage: React.FC = () => {
 
   const handleRequestCancellation = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!selectedOrder || cancelBusy || IS_MOCK_MODE) return;
+    if (!selectedOrder || cancelBusyRef.current || cancelBusy || IS_MOCK_MODE) return;
     if (cancelReason.trim().length < 5) {
       setCancelError('Please provide a cancellation reason of at least 5 characters.');
       return;
     }
+    cancelBusyRef.current = true;
     setCancelBusy(true);
     setCancelError(null);
     setCancelFeedback(null);
@@ -301,6 +309,7 @@ export const AccountPage: React.FC = () => {
     } catch (err) {
       setCancelError(normalizeAxiosError(err).message);
     } finally {
+      cancelBusyRef.current = false;
       setCancelBusy(false);
     }
   };
@@ -370,18 +379,23 @@ export const AccountPage: React.FC = () => {
       )
     : remoteOrders;
 
+  const filteredOrders =
+    orderStatusFilter === 'ALL'
+      ? myOrders
+      : myOrders.filter((o) => o.status === orderStatusFilter);
+
   const currentStageIndex = selectedOrder
     ? ORDER_STAGES.indexOf(selectedOrder.status)
     : -1;
 
   return (
-    <div className="w-full px-4 py-10 sm:px-6 lg:px-10">
+    <div className="sk-page-container py-10">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 pb-5">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-[#111827] sm:text-[34px]">
             My Account
           </h1>
-          <p className="mt-1 text-sm text-[#6B7280]">
+          <p className="mt-1 text-sm text-[#4B5563]">
             Manage your profile, saved addresses, and ShopKart orders
           </p>
         </div>
@@ -402,13 +416,12 @@ export const AccountPage: React.FC = () => {
           <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs">
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 flex-1 items-center gap-3.5">
-                {user.avatarUrl ? (
+                {user.avatarUrl && !avatarLoadFailed ? (
                   <img
                     src={user.avatarUrl}
                     alt={user.name}
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none';
-                    }}
+                    decoding="async"
+                    onError={() => setAvatarLoadFailed(true)}
                     className="h-14 w-14 shrink-0 rounded-full border border-gray-200 object-cover"
                   />
                 ) : (
@@ -425,7 +438,7 @@ export const AccountPage: React.FC = () => {
                   <h2 className="truncate text-lg font-bold text-[#111827]">
                     {user.name}
                   </h2>
-                  <p className="truncate text-sm text-[#6B7280]">{user.email}</p>
+                  <p className="truncate text-sm text-[#4B5563]">{user.email}</p>
                 </div>
               </div>
               {!isEditingProfile && (
@@ -604,13 +617,13 @@ export const AccountPage: React.FC = () => {
         {/* Right Column: My Orders */}
         <section className="lg:col-span-8">
           <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-bold text-[#111827]">My Orders</h2>
               <div className="flex items-center gap-3">
-                <span className="text-xs font-semibold text-[#6B7280]">
+                <span className="text-xs font-semibold text-[#4B5563]">
                   {ordersLoading
                     ? 'Loading...'
-                    : `${myOrders.length} ${myOrders.length === 1 ? 'order' : 'orders'}`}
+                    : `${filteredOrders.length} ${filteredOrders.length === 1 ? 'order' : 'orders'}`}
                 </span>
                 {!IS_MOCK_MODE && !ordersLoading && (
                   <Button
@@ -625,6 +638,26 @@ export const AccountPage: React.FC = () => {
               </div>
             </div>
 
+            {myOrders.length > 0 && !ordersLoading && (
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                {['ALL', 'PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'].map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    aria-pressed={orderStatusFilter === st}
+                    onClick={() => setOrderStatusFilter(st)}
+                    className={`min-h-9 rounded-full px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
+                      orderStatusFilter === st
+                        ? 'bg-[#4F46E5] text-white'
+                        : 'border border-gray-200 bg-[#F9FAFB] text-[#4B5563] hover:bg-gray-100 hover:text-[#111827]'
+                    }`}
+                  >
+                    {st === 'ALL' ? 'All Orders' : st}
+                  </button>
+                ))}
+              </div>
+            )}
+
             {ordersLoading ? (
               <div className="py-10">
                 <LoadingSpinner label="Loading your order history..." />
@@ -632,7 +665,7 @@ export const AccountPage: React.FC = () => {
             ) : ordersError ? (
               <div
                 role="alert"
-                className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-[#DC2626]"
+                className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#B91C1C]"
               >
                 <span>{ordersError}</span>
                 <Button
@@ -657,9 +690,21 @@ export const AccountPage: React.FC = () => {
                   }
                 />
               </div>
+            ) : filteredOrders.length === 0 ? (
+              <div className="mt-6">
+                <EmptyState
+                  title="No orders match this status"
+                  description="Switch back to All Orders to see your complete purchase history."
+                  action={
+                    <Button variant="outline" size="sm" onClick={() => setOrderStatusFilter('ALL')}>
+                      Show All Orders
+                    </Button>
+                  }
+                />
+              </div>
             ) : (
               <div className="mt-5 space-y-4">
-                {myOrders.map((order) => {
+                {filteredOrders.map((order) => {
                   const primaryPayment = order.payments?.[0];
                   const itemPreview = order.items
                     .map((item) => `${item.productName} × ${item.quantity}`)
@@ -676,14 +721,17 @@ export const AccountPage: React.FC = () => {
                             <p className="text-sm font-bold text-[#111827]">
                               {order.orderNumber}
                             </p>
-                            <span className="text-xs text-[#6B7280]">#{order.id}</span>
+                            <span className="text-xs text-[#4B5563]">#{order.id}</span>
                           </div>
-                          <p className="text-xs text-[#6B7280]">
+                          <p className="text-xs text-[#4B5563]">
                             Placed {formatDate(order.createdAt)} • {order.items.length}{' '}
                             {order.items.length === 1 ? 'item' : 'items'}
                           </p>
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          {primaryPayment?.status === 'FAILED' && (
+                            <StatusBadge label="PAYMENT FAILED" tone="error" />
+                          )}
                           <StatusBadge
                             label={order.status}
                             tone={getOrderStatusTone(order.status)}
@@ -701,7 +749,7 @@ export const AccountPage: React.FC = () => {
                       )}
 
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex flex-wrap items-center gap-4 text-xs text-[#6B7280]">
+                        <div className="flex flex-wrap items-center gap-4 text-xs text-[#4B5563]">
                           <span className="flex items-center gap-1.5">
                             <Truck className="h-4 w-4 text-[#4F46E5]" />
                             <span>
@@ -810,7 +858,7 @@ export const AccountPage: React.FC = () => {
                   <span>This order has been refunded.</span>
                 </div>
               ) : (
-                <div className="mt-4 grid grid-cols-4 gap-2">
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-2">
                   {ORDER_STAGES.map((step, index) => {
                     const completed = index <= currentStageIndex;
                     return (
@@ -819,7 +867,7 @@ export const AccountPage: React.FC = () => {
                           className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${
                             completed
                               ? 'bg-[#4F46E5] text-white'
-                              : 'border border-gray-300 bg-white text-[#6B7280]'
+                              : 'border border-gray-300 bg-white text-[#4B5563]'
                           }`}
                         >
                           {completed ? (
@@ -830,7 +878,7 @@ export const AccountPage: React.FC = () => {
                         </div>
                         <span
                           className={`mt-2 text-xs font-semibold ${
-                            completed ? 'text-[#111827]' : 'text-[#6B7280]'
+                            completed ? 'text-[#111827]' : 'text-[#4B5563]'
                           }`}
                         >
                           {step}
@@ -859,6 +907,8 @@ export const AccountPage: React.FC = () => {
                   >
                     <img
                       src={item.productImage || FALLBACK_ORDER_IMAGE}
+                      loading="lazy"
+                      decoding="async"
                       onError={(e) => {
                         e.currentTarget.src = FALLBACK_ORDER_IMAGE;
                       }}
@@ -988,17 +1038,17 @@ export const AccountPage: React.FC = () => {
                   <div className="mt-3 space-y-3">
                     <div className="grid grid-cols-1 gap-2 rounded-xl bg-[#F9FAFB] p-3 sm:grid-cols-3">
                       <div>
-                        <span className="text-[#6B7280]">Carrier: </span>
+                        <span className="text-[#4B5563]">Carrier: </span>
                         <strong className="text-[#111827]">{orderShipment.carrierName}</strong>
                       </div>
                       <div>
-                        <span className="text-[#6B7280]">Tracking #: </span>
-                        <strong className="font-mono text-[#111827]">
+                        <span className="text-[#4B5563]">Tracking #: </span>
+                        <strong className="break-all font-mono text-[#111827]">
                           {orderShipment.trackingNumber}
                         </strong>
                       </div>
                       <div>
-                        <span className="text-[#6B7280]">Est. Delivery: </span>
+                        <span className="text-[#4B5563]">Est. Delivery: </span>
                         <strong className="text-[#111827]">
                           {orderShipment.estimatedDeliveryDate || 'Pending update'}
                         </strong>
@@ -1109,6 +1159,20 @@ export const AccountPage: React.FC = () => {
                       >
                         Need to cancel this order?
                       </label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {['Ordered by mistake', 'Need to change address', 'Delivery too slow'].map(
+                          (preset) => (
+                            <button
+                              key={preset}
+                              type="button"
+                              onClick={() => setCancelReason(preset)}
+                              className="rounded-full border border-gray-200 bg-[#F9FAFB] px-2.5 py-1 text-[11px] font-medium text-[#4B5563] hover:bg-gray-100 hover:text-[#111827]"
+                            >
+                              {preset}
+                            </button>
+                          )
+                        )}
+                      </div>
                       <div className="flex flex-wrap gap-2">
                         <input
                           id="cancel-order-reason"
@@ -1116,7 +1180,7 @@ export const AccountPage: React.FC = () => {
                           value={cancelReason}
                           onChange={(e) => setCancelReason(e.target.value)}
                           placeholder="Reason for cancellation (min 5 chars)..."
-                          className="min-w-48 flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-xs focus:border-[#4F46E5] focus:outline-none"
+                          className="min-h-10 min-w-48 flex-1 rounded-xl border border-gray-300 px-3 py-1.5 text-xs focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/20"
                         />
                         <Button
                           type="submit"

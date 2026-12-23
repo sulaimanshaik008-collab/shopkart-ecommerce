@@ -90,6 +90,8 @@ export const LoginPage: React.FC = () => {
 
   const displayError = submitError || authError;
 
+  const isCheckoutRedirect = state?.from?.pathname === '/checkout';
+
   return (
     <div className="mx-auto flex min-h-[calc(100vh-13rem)] w-full max-w-[440px] flex-col justify-center px-4 py-10 sm:px-6 sm:py-12">
       <div className="w-full rounded-2xl border border-gray-200 bg-white p-8 shadow-sm sm:p-10">
@@ -100,15 +102,24 @@ export const LoginPage: React.FC = () => {
           <h1 className="mt-5 text-2xl font-bold tracking-tight text-[#111827] sm:text-[26px]">
             Welcome back
           </h1>
-          <p className="mt-1.5 text-sm leading-relaxed text-[#6B7280]">
+          <p className="mt-1.5 text-sm leading-relaxed text-[#4B5563]">
             Sign in to manage your ShopKart orders and wishlist
           </p>
         </div>
 
+        {isCheckoutRedirect && !displayError && (
+          <div
+            role="status"
+            className="mt-6 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] p-3.5 text-center text-[13px] font-medium text-[#1D4ED8]"
+          >
+            Sign in to complete your ShopKart checkout securely.
+          </div>
+        )}
+
         {state?.registeredMessage && !displayError && (
           <div
             role="status"
-            className="mt-6 flex items-start gap-2.5 rounded-xl border border-green-200 bg-green-50 p-3.5 text-[13px] font-medium text-[#16A34A]"
+            className="mt-6 flex items-start gap-2.5 rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] p-3.5 text-[13px] font-medium text-[#15803D]"
           >
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{state.registeredMessage}</span>
@@ -118,7 +129,7 @@ export const LoginPage: React.FC = () => {
         {displayError && (
           <div
             role="alert"
-            className="mt-6 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-[13px] font-medium text-[#DC2626]"
+            className="mt-6 flex items-start gap-2.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-3.5 text-[13px] font-medium text-[#B91C1C]"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{displayError}</span>
@@ -132,7 +143,11 @@ export const LoginPage: React.FC = () => {
             autoComplete="email"
             required
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }));
+              if (submitError) setSubmitError(null);
+            }}
             error={errors.email}
             placeholder="you@example.com"
             className="h-12 text-[15px]"
@@ -144,7 +159,11 @@ export const LoginPage: React.FC = () => {
             autoComplete="current-password"
             required
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (errors.password) setErrors((prev) => ({ ...prev, password: undefined }));
+              if (submitError) setSubmitError(null);
+            }}
             error={errors.password}
             placeholder="Enter password"
             className="h-12 text-[15px]"
@@ -153,7 +172,7 @@ export const LoginPage: React.FC = () => {
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#6B7280] transition-colors hover:bg-gray-100 hover:text-[#111827]"
+                className="flex h-11 w-11 items-center justify-center rounded-xl text-[#4B5563] transition-colors hover:bg-gray-100 hover:text-[#111827] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]"
               >
                 {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
               </button>
@@ -167,12 +186,12 @@ export const LoginPage: React.FC = () => {
           </div>
         </form>
 
-        <p className="mt-6 text-center text-sm text-[#6B7280]">
+        <p className="mt-6 text-center text-sm text-[#4B5563]">
           New to ShopKart?{' '}
           <Link
             to="/register"
             state={state?.from ? { from: state.from } : undefined}
-            className="font-semibold text-[#4F46E5] hover:underline"
+            className="font-semibold text-[#4338CA] hover:underline"
           >
             Create an account
           </Link>
