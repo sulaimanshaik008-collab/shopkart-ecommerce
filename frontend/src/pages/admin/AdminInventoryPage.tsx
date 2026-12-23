@@ -22,6 +22,7 @@ import {
   Input,
   LoadingSpinner,
   Modal,
+  Pagination,
   SearchBar,
   StatusBadge,
   getStockStatusTone,
@@ -34,6 +35,8 @@ export const AdminInventoryPage: React.FC = () => {
   const { products: mockProducts, updateProductStock, reloadCatalog } = useStoreData();
   const [search, setSearch] = useState('');
   const [stockFilter, setStockFilter] = useState<'ALL' | StockStatus>('ALL');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 15;
 
   const [liveProducts, setLiveProducts] = useState<Product[]>([]);
   const [lowStockAlerts, setLowStockAlerts] = useState<MappedInventory[]>([]);
@@ -126,6 +129,13 @@ export const AdminInventoryPage: React.FC = () => {
       );
     });
   }, [products, search, stockFilter]);
+
+  const inventoryTotalPages = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE));
+  const safePage = Math.min(page, inventoryTotalPages);
+  const paginatedProducts = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredProducts.slice(start, start + PAGE_SIZE);
+  }, [filteredProducts, safePage]);
 
   const openAdjustModal = async (product: Product) => {
     setAdjustingProduct(product);
@@ -234,7 +244,7 @@ export const AdminInventoryPage: React.FC = () => {
             <p className="max-w-xs truncate font-semibold text-[#111827]">
               {product.name}
             </p>
-            <p className="text-xs text-[#6B7280]">{product.sku}</p>
+            <p className="text-xs text-[#4B5563]">{product.sku}</p>
           </div>
         </div>
       ),
@@ -243,7 +253,7 @@ export const AdminInventoryPage: React.FC = () => {
       key: 'category',
       header: 'Category',
       render: (product) => (
-        <span className="text-sm text-[#6B7280]">{product.categoryName}</span>
+        <span className="text-sm text-[#4B5563]">{product.categoryName}</span>
       ),
     },
     {
@@ -304,7 +314,7 @@ export const AdminInventoryPage: React.FC = () => {
               onChange={(e) => {
                 const val = Number(e.target.value);
                 if (!Number.isNaN(val)) {
-                  updateProductStock(product.id, val);
+                  updateProductStock(product.id, Math.max(0, Math.floor(val)));
                 }
               }}
               className="h-10 w-16 rounded-xl border border-gray-300 text-center text-sm font-semibold text-[#111827] focus:border-[#4F46E5] focus:outline-none"
@@ -345,8 +355,10 @@ export const AdminInventoryPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-[#111827]">Inventory Management</h2>
-          <p className="mt-1 text-sm text-[#6B7280]">
+          <h1 className="text-2xl font-bold text-[#111827] sm:text-[28px]">
+            Inventory Management
+          </h1>
+          <p className="mt-1 text-sm text-[#4B5563]">
             {IS_MOCK_MODE
               ? 'Monitor stock thresholds and adjust demo inventory levels'
               : `Monitor live inventory thresholds and audit stock movements (${lowStockAlerts.length} active low/out alerts)`}
@@ -367,7 +379,7 @@ export const AdminInventoryPage: React.FC = () => {
       {feedback && (
         <div
           role="status"
-          className="flex items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-[#16A34A]"
+          className="flex items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-[#15803D]"
         >
           <span className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
@@ -386,7 +398,7 @@ export const AdminInventoryPage: React.FC = () => {
       {error && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-[#DC2626]"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-[#B91C1C]"
         >
           <span className="flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" />
@@ -402,41 +414,47 @@ export const AdminInventoryPage: React.FC = () => {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <button
           type="button"
-          onClick={() =>
-            setStockFilter((prev) => (prev === 'IN_STOCK' ? 'ALL' : 'IN_STOCK'))
-          }
+          aria-pressed={stockFilter === 'IN_STOCK'}
+          onClick={() => {
+            setStockFilter((prev) => (prev === 'IN_STOCK' ? 'ALL' : 'IN_STOCK'));
+            setPage(1);
+          }}
           className={`rounded-2xl border bg-white p-4 text-left shadow-xs transition-colors ${
-            stockFilter === 'IN_STOCK' ? 'border-[#16A34A]' : 'border-gray-200'
+            stockFilter === 'IN_STOCK' ? 'border-[#15803D] ring-2 ring-green-100' : 'border-gray-200 hover:border-gray-300'
           }`}
         >
-          <p className="text-xs font-semibold text-[#6B7280] uppercase">In Stock</p>
-          <p className="mt-1 text-2xl font-bold text-[#16A34A]">{counts.inStock}</p>
+          <p className="text-xs font-semibold uppercase text-[#4B5563]">In Stock</p>
+          <p className="mt-1 text-2xl font-bold text-[#15803D]">{counts.inStock}</p>
         </button>
 
         <button
           type="button"
-          onClick={() =>
-            setStockFilter((prev) => (prev === 'LOW_STOCK' ? 'ALL' : 'LOW_STOCK'))
-          }
+          aria-pressed={stockFilter === 'LOW_STOCK'}
+          onClick={() => {
+            setStockFilter((prev) => (prev === 'LOW_STOCK' ? 'ALL' : 'LOW_STOCK'));
+            setPage(1);
+          }}
           className={`rounded-2xl border bg-white p-4 text-left shadow-xs transition-colors ${
-            stockFilter === 'LOW_STOCK' ? 'border-amber-500' : 'border-gray-200'
+            stockFilter === 'LOW_STOCK' ? 'border-[#B45309] ring-2 ring-amber-100' : 'border-gray-200 hover:border-gray-300'
           }`}
         >
-          <p className="text-xs font-semibold text-[#6B7280] uppercase">Low Stock</p>
-          <p className="mt-1 text-2xl font-bold text-amber-600">{counts.lowStock}</p>
+          <p className="text-xs font-semibold uppercase text-[#4B5563]">Low Stock</p>
+          <p className="mt-1 text-2xl font-bold text-[#B45309]">{counts.lowStock}</p>
         </button>
 
         <button
           type="button"
-          onClick={() =>
-            setStockFilter((prev) => (prev === 'OUT_OF_STOCK' ? 'ALL' : 'OUT_OF_STOCK'))
-          }
+          aria-pressed={stockFilter === 'OUT_OF_STOCK'}
+          onClick={() => {
+            setStockFilter((prev) => (prev === 'OUT_OF_STOCK' ? 'ALL' : 'OUT_OF_STOCK'));
+            setPage(1);
+          }}
           className={`rounded-2xl border bg-white p-4 text-left shadow-xs transition-colors ${
-            stockFilter === 'OUT_OF_STOCK' ? 'border-[#DC2626]' : 'border-gray-200'
+            stockFilter === 'OUT_OF_STOCK' ? 'border-[#B91C1C] ring-2 ring-red-100' : 'border-gray-200 hover:border-gray-300'
           }`}
         >
-          <p className="text-xs font-semibold text-[#6B7280] uppercase">Out of Stock</p>
-          <p className="mt-1 text-2xl font-bold text-[#DC2626]">{counts.outOfStock}</p>
+          <p className="text-xs font-semibold uppercase text-[#4B5563]">Out of Stock</p>
+          <p className="mt-1 text-2xl font-bold text-[#B91C1C]">{counts.outOfStock}</p>
         </button>
       </div>
 
@@ -444,7 +462,10 @@ export const AdminInventoryPage: React.FC = () => {
         <div className="min-w-60 flex-1">
           <SearchBar
             value={search}
-            onChange={setSearch}
+            onChange={(val) => {
+              setSearch(val);
+              setPage(1);
+            }}
             placeholder="Search SKU or product..."
             compact
           />
@@ -452,8 +473,11 @@ export const AdminInventoryPage: React.FC = () => {
         <select
           aria-label="Filter by stock status"
           value={stockFilter}
-          onChange={(e) => setStockFilter(e.target.value as 'ALL' | StockStatus)}
-          className="h-10 rounded-xl border border-gray-300 bg-white px-3.5 text-sm text-[#1F2937] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-indigo-100"
+          onChange={(e) => {
+            setStockFilter(e.target.value as 'ALL' | StockStatus);
+            setPage(1);
+          }}
+          className="sk-select"
         >
           <option value="ALL">All Stock Levels</option>
           <option value="IN_STOCK">In Stock</option>
@@ -467,12 +491,21 @@ export const AdminInventoryPage: React.FC = () => {
           <LoadingSpinner label="Loading inventory..." />
         </div>
       ) : (
-        <DataTable
-          columns={columns}
-          data={filteredProducts}
-          rowKey={(row) => row.id}
-          emptyMessage="No inventory items match your filter."
-        />
+        <>
+          <DataTable
+            columns={columns}
+            data={paginatedProducts}
+            rowKey={(row) => row.id}
+            emptyMessage="No inventory items match your filter."
+          />
+          {inventoryTotalPages > 1 && (
+            <Pagination
+              currentPage={safePage}
+              totalPages={inventoryTotalPages}
+              onPageChange={setPage}
+            />
+          )}
+        </>
       )}
 
       {/* Stock Adjustment Modal */}
@@ -481,6 +514,7 @@ export const AdminInventoryPage: React.FC = () => {
         onClose={() => {
           if (!isSavingStock) setAdjustingProduct(null);
         }}
+        preventClose={isSavingStock}
         title={adjustingProduct ? `Update Stock: ${adjustingProduct.name}` : 'Update Stock'}
         description={
           adjustingProduct
@@ -514,19 +548,19 @@ export const AdminInventoryPage: React.FC = () => {
           className="space-y-4"
         >
           {detailLoading && (
-            <p className="text-xs text-[#6B7280]">Loading current inventory record...</p>
+            <p className="text-xs text-[#4B5563]">Loading current inventory record...</p>
           )}
 
           {liveInventoryDetail && (
             <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#F9FAFB] p-3 text-xs">
               <div>
-                <span className="text-[#6B7280]">Reserved Quantity</span>
+                <span className="text-[#4B5563]">Reserved Quantity</span>
                 <p className="font-semibold text-[#111827]">
                   {liveInventoryDetail.reservedQuantity} units
                 </p>
               </div>
               <div>
-                <span className="text-[#6B7280]">Last Updated</span>
+                <span className="text-[#4B5563]">Last Updated</span>
                 <p className="font-semibold text-[#111827]">
                   {formatDate(liveInventoryDetail.updatedAt)}
                 </p>
@@ -537,9 +571,19 @@ export const AdminInventoryPage: React.FC = () => {
           {adjustError && (
             <div
               role="alert"
-              className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-[#DC2626]"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-[#B91C1C]"
             >
-              {adjustError}
+              <span>{adjustError}</span>
+              {!IS_MOCK_MODE && !liveInventoryDetail && adjustingProduct && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void openAdjustModal(adjustingProduct)}
+                >
+                  Retry Loading Stock
+                </Button>
+              )}
             </div>
           )}
 
@@ -626,7 +670,7 @@ export const AdminInventoryPage: React.FC = () => {
                 <div className="text-right">
                   <span
                     className={`font-bold ${
-                      mv.quantityDelta >= 0 ? 'text-[#16A34A]' : 'text-[#DC2626]'
+                      mv.quantityDelta >= 0 ? 'text-[#15803D]' : 'text-[#B91C1C]'
                     }`}
                   >
                     {mv.quantityDelta >= 0 ? `+${mv.quantityDelta}` : mv.quantityDelta}

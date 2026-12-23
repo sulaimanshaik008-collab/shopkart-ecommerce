@@ -11,6 +11,7 @@ import {
   DataTable,
   DataTableColumn,
   LoadingSpinner,
+  Pagination,
   SearchBar,
   StatusBadge,
 } from '../../components/common';
@@ -33,6 +34,10 @@ export const AdminCustomersPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | CustomerStatus>('ALL');
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const [sortKey, setSortKey] = useState<'name' | 'orders' | 'spent' | ''>('');
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 10;
 
   const [liveCustomers, setLiveCustomers] = useState<Customer[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(!IS_MOCK_MODE);
@@ -65,7 +70,7 @@ export const AdminCustomersPage: React.FC = () => {
 
   const filteredCustomers = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return customers.filter((c) => {
+    const list = customers.filter((c) => {
       if (statusFilter !== 'ALL' && c.status !== statusFilter) return false;
       if (!q) return true;
       return (
@@ -74,12 +79,44 @@ export const AdminCustomersPage: React.FC = () => {
         c.address.city.toLowerCase().includes(q)
       );
     });
-  }, [customers, search, statusFilter]);
+
+    if (!sortKey) return list;
+    return [...list].sort((a, b) => {
+      let cmp = 0;
+      if (sortKey === 'name') {
+        cmp = a.name.localeCompare(b.name);
+      } else if (sortKey === 'orders') {
+        cmp = a.totalOrders - b.totalOrders;
+      } else if (sortKey === 'spent') {
+        cmp = a.totalSpent - b.totalSpent;
+      }
+      return sortDirection === 'asc' ? cmp : -cmp;
+    });
+  }, [customers, search, sortDirection, sortKey, statusFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredCustomers.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedCustomers = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredCustomers.slice(start, start + PAGE_SIZE);
+  }, [filteredCustomers, safePage]);
+
+  const handleSort = (key: string) => {
+    if (key !== 'name' && key !== 'orders' && key !== 'spent') return;
+    if (sortKey === key) {
+      setSortDirection((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortKey(key);
+      setSortDirection(key === 'name' ? 'asc' : 'desc');
+    }
+    setPage(1);
+  };
 
   const columns: DataTableColumn<Customer>[] = [
     {
       key: 'name',
       header: 'Customer',
+      sortable: true,
       render: (customer) => (
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EEF2FF] text-xs font-bold text-[#4F46E5]">
@@ -91,7 +128,7 @@ export const AdminCustomersPage: React.FC = () => {
           </div>
           <div>
             <p className="font-semibold text-[#111827]">{customer.name}</p>
-            <p className="text-xs text-[#6B7280]">{customer.email}</p>
+            <p className="text-xs text-[#4B5563]">{customer.email}</p>
           </div>
         </div>
       ),
@@ -100,7 +137,7 @@ export const AdminCustomersPage: React.FC = () => {
       key: 'location',
       header: 'Location',
       render: (customer) => (
-        <span className="text-sm text-[#6B7280]">
+        <span className="text-sm text-[#4B5563]">
           {customer.address.city
             ? `${customer.address.city}, ${customer.address.state}`
             : 'Not provided'}
@@ -111,6 +148,7 @@ export const AdminCustomersPage: React.FC = () => {
       key: 'orders',
       header: 'Orders',
       align: 'center',
+      sortable: true,
       render: (customer) => (
         <span className="font-semibold text-[#111827]">{customer.totalOrders}</span>
       ),
@@ -119,6 +157,7 @@ export const AdminCustomersPage: React.FC = () => {
       key: 'spent',
       header: 'Total Spent',
       align: 'right',
+      sortable: true,
       render: (customer) => (
         <span className="font-semibold text-[#111827]">
           {formatCurrency(customer.totalSpent)}
@@ -129,7 +168,7 @@ export const AdminCustomersPage: React.FC = () => {
       key: 'joined',
       header: 'Joined',
       render: (customer) => (
-        <span className="text-sm text-[#6B7280]">{formatDate(customer.joinedAt)}</span>
+        <span className="text-sm text-[#4B5563]">{formatDate(customer.joinedAt)}</span>
       ),
     },
     {
@@ -164,8 +203,10 @@ export const AdminCustomersPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-[#111827]">Customer Management</h2>
-          <p className="mt-1 text-sm text-[#6B7280]">
+          <h1 className="text-2xl font-bold text-[#111827] sm:text-[28px]">
+            Customer Management
+          </h1>
+          <p className="mt-1 text-sm text-[#4B5563]">
             {IS_MOCK_MODE
               ? 'Browse mock customer profiles and order summaries'
               : `${customers.length} registered customer accounts`}
@@ -186,7 +227,7 @@ export const AdminCustomersPage: React.FC = () => {
       {error && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-[#DC2626]"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-[#B91C1C]"
         >
           <span className="flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" />
@@ -202,7 +243,10 @@ export const AdminCustomersPage: React.FC = () => {
         <div className="min-w-60 flex-1">
           <SearchBar
             value={search}
-            onChange={setSearch}
+            onChange={(val) => {
+              setSearch(val);
+              setPage(1);
+            }}
             placeholder="Search by name, email, or city..."
             compact
           />
@@ -210,8 +254,11 @@ export const AdminCustomersPage: React.FC = () => {
         <select
           aria-label="Filter by customer status"
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as 'ALL' | CustomerStatus)}
-          className="h-10 rounded-xl border border-gray-300 bg-white px-3.5 text-sm text-[#1F2937] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-indigo-100"
+          onChange={(e) => {
+            setStatusFilter(e.target.value as 'ALL' | CustomerStatus);
+            setPage(1);
+          }}
+          className="sk-select"
         >
           <option value="ALL">All Customers</option>
           <option value="ACTIVE">Active</option>
@@ -225,12 +272,24 @@ export const AdminCustomersPage: React.FC = () => {
           <LoadingSpinner label="Loading customers..." />
         </div>
       ) : (
-        <DataTable
-          columns={columns}
-          data={filteredCustomers}
-          rowKey={(row) => row.id}
-          emptyMessage="No customers match your search."
-        />
+        <>
+          <DataTable
+            columns={columns}
+            data={paginatedCustomers}
+            rowKey={(row) => row.id}
+            emptyMessage="No customers match your search."
+            sortKey={sortKey}
+            sortDirection={sortDirection}
+            onSort={handleSort}
+          />
+          {totalPages > 1 && (
+            <Pagination
+              currentPage={safePage}
+              totalPages={totalPages}
+              onPageChange={setPage}
+            />
+          )}
+        </>
       )}
 
       <CustomerDetailsModal

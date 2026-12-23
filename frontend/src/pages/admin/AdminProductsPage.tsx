@@ -37,6 +37,7 @@ export const AdminProductsPage: React.FC = () => {
   const debouncedSearch = useDebounce(search, 300);
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [availabilityFilter, setAvailabilityFilter] = useState<'all' | 'inStock'>('all');
+  const [sortBy, setSortBy] = useState<'featured' | 'newest' | 'price-asc' | 'price-desc'>('newest');
   const [page, setPage] = useState(1);
 
   const [liveProducts, setLiveProducts] = useState<Product[]>([]);
@@ -66,7 +67,7 @@ export const AdminProductsPage: React.FC = () => {
           search: debouncedSearch || undefined,
           categoryId: categoryFilter !== 'all' ? categoryFilter : undefined,
           inStockOnly: availabilityFilter === 'inStock',
-          sortBy: 'newest',
+          sortBy,
           page,
           pageSize: 10,
         }),
@@ -82,7 +83,7 @@ export const AdminProductsPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [availabilityFilter, categoryFilter, debouncedSearch, page]);
+  }, [availabilityFilter, categoryFilter, debouncedSearch, page, sortBy]);
 
   useEffect(() => {
     void loadLiveProducts();
@@ -92,7 +93,7 @@ export const AdminProductsPage: React.FC = () => {
 
   const filteredMockProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return mockProducts.filter((p) => {
+    const list = mockProducts.filter((p) => {
       if (categoryFilter !== 'all' && p.categoryId !== categoryFilter) return false;
       if (availabilityFilter === 'inStock' && p.stock <= 0) return false;
       if (!q) return true;
@@ -102,7 +103,11 @@ export const AdminProductsPage: React.FC = () => {
         p.brand.toLowerCase().includes(q)
       );
     });
-  }, [availabilityFilter, categoryFilter, mockProducts, search]);
+    if (sortBy === 'price-asc') return [...list].sort((a, b) => a.price - b.price);
+    if (sortBy === 'price-desc') return [...list].sort((a, b) => b.price - a.price);
+    if (sortBy === 'featured') return [...list].sort((a, b) => Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured)));
+    return list;
+  }, [availabilityFilter, categoryFilter, mockProducts, search, sortBy]);
 
   const displayedProducts = IS_MOCK_MODE ? filteredMockProducts : liveProducts;
 
@@ -268,7 +273,7 @@ export const AdminProductsPage: React.FC = () => {
               setFormOpen(true);
             }}
             aria-label={`Edit ${product.name}`}
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-[#6B7280] hover:bg-gray-100 hover:text-[#4F46E5]"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-[#4B5563] transition-colors hover:bg-gray-100 hover:text-[#4F46E5]"
           >
             <Edit2 className="h-4 w-4" />
           </button>
@@ -277,7 +282,7 @@ export const AdminProductsPage: React.FC = () => {
             onClick={() => setDeactivatingProduct(product)}
             aria-label={IS_MOCK_MODE ? `Delete ${product.name}` : `Deactivate ${product.name}`}
             title={IS_MOCK_MODE ? 'Delete product' : 'Deactivate product'}
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-[#6B7280] hover:bg-red-50 hover:text-[#DC2626]"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-[#4B5563] transition-colors hover:bg-red-50 hover:text-[#B91C1C]"
           >
             {IS_MOCK_MODE ? (
               <Trash2 className="h-4 w-4" />
@@ -294,8 +299,10 @@ export const AdminProductsPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-[#111827]">Product Management</h2>
-          <p className="mt-1 text-sm text-[#6B7280]">
+          <h1 className="text-2xl font-bold text-[#111827] sm:text-[28px]">
+            Product Management
+          </h1>
+          <p className="mt-1 text-sm text-[#4B5563]">
             {IS_MOCK_MODE
               ? 'Add, edit, or remove catalog products (Phase 1 local mock state)'
               : `Showing ${totalItems} active catalog products from the backend (deactivated items are hidden by GET /products)`}
@@ -327,7 +334,7 @@ export const AdminProductsPage: React.FC = () => {
       {feedback && (
         <div
           role="status"
-          className="flex items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-[#16A34A]"
+          className="flex items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-[#15803D]"
         >
           <span className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
@@ -346,7 +353,7 @@ export const AdminProductsPage: React.FC = () => {
       {error && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-[#DC2626]"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-[#B91C1C]"
         >
           <span className="flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" />
@@ -378,7 +385,7 @@ export const AdminProductsPage: React.FC = () => {
             setCategoryFilter(e.target.value);
             setPage(1);
           }}
-          className="h-10 rounded-xl border border-gray-300 bg-white px-3.5 text-sm text-[#1F2937] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-indigo-100"
+          className="sk-select"
         >
           <option value="all">All Categories</option>
           {categories.map((cat) => (
@@ -394,10 +401,24 @@ export const AdminProductsPage: React.FC = () => {
             setAvailabilityFilter(e.target.value as 'all' | 'inStock');
             setPage(1);
           }}
-          className="h-10 rounded-xl border border-gray-300 bg-white px-3.5 text-sm text-[#1F2937] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-indigo-100"
+          className="sk-select"
         >
           <option value="all">All Availability</option>
           <option value="inStock">In Stock Only</option>
+        </select>
+        <select
+          aria-label="Sort products"
+          value={sortBy}
+          onChange={(e) => {
+            setSortBy(e.target.value as 'featured' | 'newest' | 'price-asc' | 'price-desc');
+            setPage(1);
+          }}
+          className="sk-select"
+        >
+          <option value="newest">Newest First</option>
+          <option value="featured">Featured</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
         </select>
       </div>
 
@@ -437,6 +458,7 @@ export const AdminProductsPage: React.FC = () => {
         onClose={() => {
           if (!isDeactivating) setDeactivatingProduct(null);
         }}
+        preventClose={isDeactivating}
         title={IS_MOCK_MODE ? 'Delete Product' : 'Deactivate Product'}
         description={
           IS_MOCK_MODE

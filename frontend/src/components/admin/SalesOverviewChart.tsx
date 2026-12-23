@@ -19,29 +19,31 @@ export const SalesOverviewChart: React.FC<SalesOverviewChartProps> = ({ data }) 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-[#111827]">Sales Overview</h2>
-          <p className="text-xs text-[#6B7280]">
-            6-month demo performance trend (mock analytics)
+          <p className="text-xs text-[#4B5563]">
+            6-month sample trend (mock data preview)
           </p>
         </div>
-        <div className="inline-flex rounded-lg border border-gray-200 bg-[#F9FAFB] p-1">
+        <div className="inline-flex rounded-xl border border-gray-200 bg-[#F9FAFB] p-1">
           <button
             type="button"
+            aria-pressed={metric === 'revenue'}
             onClick={() => setMetric('revenue')}
-            className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
+            className={`min-h-9 rounded-lg px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
               metric === 'revenue'
-                ? 'bg-white text-[#4F46E5] shadow-xs'
-                : 'text-[#6B7280] hover:text-[#111827]'
+                ? 'bg-white text-[#4338CA] shadow-xs'
+                : 'text-[#4B5563] hover:text-[#111827]'
             }`}
           >
             Revenue
           </button>
           <button
             type="button"
+            aria-pressed={metric === 'orders'}
             onClick={() => setMetric('orders')}
-            className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
+            className={`min-h-9 rounded-lg px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
               metric === 'orders'
-                ? 'bg-white text-[#4F46E5] shadow-xs'
-                : 'text-[#6B7280] hover:text-[#111827]'
+                ? 'bg-white text-[#4338CA] shadow-xs'
+                : 'text-[#4B5563] hover:text-[#111827]'
             }`}
           >
             Orders
@@ -57,8 +59,13 @@ export const SalesOverviewChart: React.FC<SalesOverviewChartProps> = ({ data }) 
             metric === 'revenue' ? formatCurrency(item.revenue) : `${item.orders} orders`;
 
           return (
-            <div key={item.month} className="group flex h-full flex-col items-center justify-end">
-              <div className="mb-2 opacity-0 transition-opacity group-hover:opacity-100">
+            <div
+              key={item.month}
+              tabIndex={0}
+              aria-label={`${item.month}: ${formatted}`}
+              className="group flex h-full flex-col items-center justify-end rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]"
+            >
+              <div className="mb-2 opacity-0 transition-opacity motion-reduce:transition-none group-hover:opacity-100 group-focus-within:opacity-100 group-focus:opacity-100">
                 <span className="rounded-md bg-[#111827] px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-white shadow-xs">
                   {formatted}
                 </span>
@@ -66,10 +73,10 @@ export const SalesOverviewChart: React.FC<SalesOverviewChartProps> = ({ data }) 
               <div className="flex w-full max-w-[44px] flex-1 items-end justify-center rounded-xl bg-gray-100/80 p-1">
                 <div
                   style={{ height: `${heightPct}%` }}
-                  className="w-full rounded-lg bg-[#4F46E5] transition-all duration-300 group-hover:bg-[#4338CA]"
+                  className="w-full rounded-lg bg-[#4F46E5] transition-all duration-300 motion-reduce:transition-none group-hover:bg-[#4338CA]"
                 />
               </div>
-              <span className="mt-2.5 text-xs font-medium text-[#6B7280]">{item.month}</span>
+              <span className="mt-2.5 text-xs font-medium text-[#4B5563]">{item.month}</span>
             </div>
           );
         })}

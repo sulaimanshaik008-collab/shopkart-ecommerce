@@ -99,6 +99,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
       onClose={() => {
         if (!isSubmitting) onClose();
       }}
+      preventClose={isSubmitting}
       title={initialCategory ? 'Edit Category' : 'Add New Category'}
       description={
         IS_MOCK_MODE
@@ -164,12 +165,27 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
           />
         </div>
 
-        <Input
-          label="Cover Image URL"
-          value={image}
-          onChange={(e) => setImage(e.target.value)}
-          placeholder="https://..."
-        />
+        <div className="grid grid-cols-1 items-center gap-4 rounded-xl border border-gray-200 bg-[#F9FAFB] p-3.5 sm:grid-cols-4">
+          <div className="sm:col-span-3">
+            <Input
+              label="Cover Image URL"
+              value={image}
+              onChange={(e) => setImage(e.target.value)}
+              placeholder="https://..."
+            />
+          </div>
+          <div className="flex flex-col items-center">
+            <span className="mb-1 text-xs font-medium text-[#4B5563]">Preview</span>
+            <img
+              src={image || DEFAULT_CAT_IMAGE}
+              alt="Category preview"
+              onError={(e) => {
+                e.currentTarget.src = DEFAULT_CAT_IMAGE;
+              }}
+              className="h-14 w-16 rounded-lg border border-gray-200 object-cover"
+            />
+          </div>
+        </div>
 
         <label className="inline-flex items-center gap-2 text-sm text-[#1F2937]">
           <input

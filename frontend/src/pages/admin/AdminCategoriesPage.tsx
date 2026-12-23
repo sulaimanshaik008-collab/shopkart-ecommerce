@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Archive, CheckCircle2, Edit2, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { Category } from '../../types';
 import { useStoreData } from '../../hooks/useStoreData';
@@ -10,6 +10,7 @@ import {
   DataTableColumn,
   LoadingSpinner,
   Modal,
+  Pagination,
   StatusBadge,
 } from '../../components/common';
 import { CategoryFormModal } from '../../components/admin/CategoryFormModal';
@@ -36,6 +37,8 @@ export const AdminCategoriesPage: React.FC = () => {
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [deactivatingCategory, setDeactivatingCategory] = useState<Category | null>(null);
   const [isDeactivating, setIsDeactivating] = useState(false);
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 10;
 
   const loadCategories = useCallback(async () => {
     if (IS_MOCK_MODE) {
@@ -61,6 +64,12 @@ export const AdminCategoriesPage: React.FC = () => {
   }, [loadCategories]);
 
   const categories = IS_MOCK_MODE ? mockCategories : liveCategories;
+  const totalPages = Math.max(1, Math.ceil(categories.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedCategories = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return categories.slice(start, start + PAGE_SIZE);
+  }, [categories, safePage]);
 
   const handleSaveCategory = async (input: CategoryUpsertPayload) => {
     setFeedback(null);
@@ -186,7 +195,7 @@ export const AdminCategoriesPage: React.FC = () => {
               setFormOpen(true);
             }}
             aria-label={`Edit ${cat.name}`}
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-[#6B7280] hover:bg-gray-100 hover:text-[#4F46E5]"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-[#4B5563] transition-colors hover:bg-gray-100 hover:text-[#4F46E5]"
           >
             <Edit2 className="h-4 w-4" />
           </button>
@@ -202,7 +211,7 @@ export const AdminCategoriesPage: React.FC = () => {
                 ? 'Deactivate category'
                 : 'Already inactive'
             }
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-[#6B7280] hover:bg-red-50 hover:text-[#DC2626] disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-[#4B5563] transition-colors hover:bg-red-50 hover:text-[#B91C1C] disabled:cursor-not-allowed disabled:opacity-40"
           >
             {IS_MOCK_MODE ? (
               <Trash2 className="h-4 w-4" />
@@ -219,8 +228,10 @@ export const AdminCategoriesPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-[#111827]">Category Management</h2>
-          <p className="mt-1 text-sm text-[#6B7280]">
+          <h1 className="text-2xl font-bold text-[#111827] sm:text-[28px]">
+            Category Management
+          </h1>
+          <p className="mt-1 text-sm text-[#4B5563]">
             {IS_MOCK_MODE
               ? 'Organize storefront departments (mock frontend CRUD)'
               : 'Manage active and inactive storefront categories'}
@@ -252,7 +263,7 @@ export const AdminCategoriesPage: React.FC = () => {
       {feedback && (
         <div
           role="status"
-          className="flex items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-[#16A34A]"
+          className="flex items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-[#15803D]"
         >
           <span className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
@@ -271,7 +282,7 @@ export const AdminCategoriesPage: React.FC = () => {
       {error && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-[#DC2626]"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-[#B91C1C]"
         >
           <span className="flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" />
@@ -288,12 +299,21 @@ export const AdminCategoriesPage: React.FC = () => {
           <LoadingSpinner label="Loading categories..." />
         </div>
       ) : (
-        <DataTable
-          columns={columns}
-          data={categories}
-          rowKey={(row) => row.id}
-          emptyMessage="No categories defined."
-        />
+        <>
+          <DataTable
+            columns={columns}
+            data={paginatedCategories}
+            rowKey={(row) => row.id}
+            emptyMessage="No categories defined."
+          />
+          {totalPages > 1 && (
+            <Pagination
+              currentPage={safePage}
+              totalPages={totalPages}
+              onPageChange={setPage}
+            />
+          )}
+        </>
       )}
 
       <CategoryFormModal
@@ -308,6 +328,7 @@ export const AdminCategoriesPage: React.FC = () => {
         onClose={() => {
           if (!isDeactivating) setDeactivatingCategory(null);
         }}
+        preventClose={isDeactivating}
         title={IS_MOCK_MODE ? 'Delete Category' : 'Deactivate Category'}
         description={
           IS_MOCK_MODE

@@ -4,6 +4,7 @@ import { CancellationRequest, Order, OrderShipment, OrderStatus } from '../../ty
 import { useStoreData } from '../../hooks/useStoreData';
 import { IS_MOCK_MODE, normalizeAxiosError } from '../../services/apiClient';
 import { adminService } from '../../services/adminService';
+import { orderService } from '../../services/orderService';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import {
   Button,
@@ -35,8 +36,14 @@ export const AdminOrdersPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'orders' | 'cancellations' | 'shipments'>('orders');
   const [cancellations, setCancellations] = useState<CancellationRequest[]>([]);
   const [shipments, setShipments] = useState<OrderShipment[]>([]);
+  const [tabWarning, setTabWarning] = useState<string | null>(null);
+  const [cancelStatusFilter, setCancelStatusFilter] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'>('ALL');
+  const [cancelPage, setCancelPage] = useState(1);
+  const [approvingCancelId, setApprovingCancelId] = useState<string | null>(null);
+  const [managingShipmentOrderId, setManagingShipmentOrderId] = useState<string | null>(null);
   const [rejectingCancel, setRejectingCancel] = useState<CancellationRequest | null>(null);
   const [rejectNote, setRejectNote] = useState('');
+  const [isRejecting, setIsRejecting] = useState(false);
 
   const loadOrders = useCallback(async () => {
     if (IS_MOCK_MODE) {
@@ -46,6 +53,7 @@ export const AdminOrdersPage: React.FC = () => {
 
     setIsLoading(true);
     setError(null);
+    setTabWarning(null);
     try {
       const res = await adminService.getOrders({
         status: statusFilter !== 'ALL' ? statusFilter : undefined,
@@ -56,11 +64,25 @@ export const AdminOrdersPage: React.FC = () => {
       setTotalItems(res.totalItems);
       setTotalPages(res.totalPages);
       const [cRes, sRes] = await Promise.allSettled([
-        adminService.getCancellations({ page: 1, pageSize: 30 }),
+        adminService.getCancellations({ page: 1, pageSize: 50 }),
         adminService.getShipments(),
       ]);
-      if (cRes.status === 'fulfilled') setCancellations(cRes.value.items);
-      if (sRes.status === 'fulfilled') setShipments(sRes.value);
+      const warnings: string[] = [];
+      if (cRes.status === 'fulfilled') {
+        setCancellations(cRes.value.items);
+      } else {
+        setCancellations([]);
+        warnings.push(`Cancellation requests: ${normalizeAxiosError(cRes.reason).message}`);
+      }
+      if (sRes.status === 'fulfilled') {
+        setShipments(sRes.value);
+      } else {
+        setShipments([]);
+        warnings.push(`Shipments: ${normalizeAxiosError(sRes.reason).message}`);
+      }
+      if (warnings.length > 0) {
+        setTabWarning(warnings.join(' • '));
+      }
     } catch (err) {
       setError(normalizeAxiosError(err).message);
       setLiveOrders([]);
@@ -90,6 +112,8 @@ export const AdminOrdersPage: React.FC = () => {
   }, [liveOrders, mockOrders, search, statusFilter]);
 
   const handleApproveCancellation = async (req: CancellationRequest) => {
+    if (approvingCancelId) return;
+    setApprovingCancelId(req.id);
     setError(null);
     setFeedback(null);
     try {
@@ -98,11 +122,14 @@ export const AdminOrdersPage: React.FC = () => {
       await loadOrders();
     } catch (err) {
       setError(normalizeAxiosError(err).message);
+    } finally {
+      setApprovingCancelId(null);
     }
   };
 
   const handleRejectCancellationConfirm = async () => {
-    if (!rejectingCancel || !rejectNote.trim()) return;
+    if (!rejectingCancel || !rejectNote.trim() || isRejecting) return;
+    setIsRejecting(true);
     setError(null);
     setFeedback(null);
     try {
@@ -113,8 +140,41 @@ export const AdminOrdersPage: React.FC = () => {
       await loadOrders();
     } catch (err) {
       setError(normalizeAxiosError(err).message);
+    } finally {
+      setIsRejecting(false);
     }
   };
+
+  const handleManageShipmentOrder = async (orderId: string) => {
+    const existing = liveOrders.find((o) => o.id === orderId);
+    if (existing) {
+      setSelectedOrder(existing);
+      return;
+    }
+    setManagingShipmentOrderId(orderId);
+    setError(null);
+    try {
+      const order = await orderService.getOrderById(orderId);
+      setSelectedOrder(order);
+    } catch (err) {
+      setError(normalizeAxiosError(err).message);
+    } finally {
+      setManagingShipmentOrderId(null);
+    }
+  };
+
+  const filteredCancellations = useMemo(() => {
+    if (cancelStatusFilter === 'ALL') return cancellations;
+    return cancellations.filter((c) => c.status === cancelStatusFilter);
+  }, [cancelStatusFilter, cancellations]);
+
+  const CANCEL_PAGE_SIZE = 10;
+  const cancelTotalPages = Math.max(1, Math.ceil(filteredCancellations.length / CANCEL_PAGE_SIZE));
+  const safeCancelPage = Math.min(cancelPage, cancelTotalPages);
+  const paginatedCancellations = useMemo(() => {
+    const start = (safeCancelPage - 1) * CANCEL_PAGE_SIZE;
+    return filteredCancellations.slice(start, start + CANCEL_PAGE_SIZE);
+  }, [filteredCancellations, safeCancelPage]);
 
   const handleSaveStatus = async (orderId: string, status: OrderStatus) => {
     setFeedback(null);
@@ -210,8 +270,10 @@ export const AdminOrdersPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-[#111827]">Order Management</h2>
-          <p className="mt-1 text-sm text-[#6B7280]">
+          <h1 className="text-2xl font-bold text-[#111827] sm:text-[28px]">
+            Order Management
+          </h1>
+          <p className="mt-1 text-sm text-[#4B5563]">
             {IS_MOCK_MODE
               ? 'Review customer orders and update fulfillment status (mock state)'
               : `${totalItems} total orders recorded in backend`}
@@ -232,7 +294,7 @@ export const AdminOrdersPage: React.FC = () => {
       {feedback && (
         <div
           role="status"
-          className="flex items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-[#16A34A]"
+          className="flex items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-[#15803D]"
         >
           <span className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
@@ -251,7 +313,7 @@ export const AdminOrdersPage: React.FC = () => {
       {error && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-[#DC2626]"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-[#B91C1C]"
         >
           <span className="flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" />
@@ -263,8 +325,26 @@ export const AdminOrdersPage: React.FC = () => {
         </div>
       )}
 
+      {tabWarning && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-[#92400E]"
+        >
+          <span className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>Partial data load warning: {tabWarning}</span>
+          </span>
+          <Button variant="outline" size="sm" onClick={() => void loadOrders()}>
+            Retry
+          </Button>
+        </div>
+      )}
+
       {!IS_MOCK_MODE && (
-        <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-3">
+        <div
+          aria-label="Order management sections"
+          className="flex flex-wrap gap-2 border-b border-gray-200 pb-3"
+        >
           {[
             { id: 'orders', label: `All Orders (${totalItems})` },
             {
@@ -276,6 +356,7 @@ export const AdminOrdersPage: React.FC = () => {
             <button
               key={tab.id}
               type="button"
+              aria-pressed={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id as 'orders' | 'cancellations' | 'shipments')}
               className={`min-h-10 rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
                 activeTab === tab.id
@@ -296,7 +377,7 @@ export const AdminOrdersPage: React.FC = () => {
               <SearchBar
                 value={search}
                 onChange={setSearch}
-                placeholder="Filter displayed orders by order # or customer..."
+                placeholder="Search current page by order # or customer..."
                 compact
               />
             </div>
@@ -307,7 +388,7 @@ export const AdminOrdersPage: React.FC = () => {
                 setStatusFilter(e.target.value as 'ALL' | OrderStatus);
                 setPage(1);
               }}
-              className="h-10 rounded-xl border border-gray-300 bg-white px-3.5 text-sm text-[#1F2937] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              className="sk-select"
             >
               <option value="ALL">All Statuses</option>
               <option value="PENDING">Pending</option>
@@ -342,60 +423,94 @@ export const AdminOrdersPage: React.FC = () => {
           )}
         </>
       ) : activeTab === 'cancellations' ? (
-        <DataTable
-          columns={[
-            {
-              key: 'order',
-              header: 'Order / Customer',
-              render: (c) => (
-                <div>
-                  <p className="font-semibold text-[#111827]">{c.orderNumber}</p>
-                  <p className="text-xs text-[#6B7280]">{c.customerName} • {c.customerEmail}</p>
-                </div>
-              ),
-            },
-            {
-              key: 'reason',
-              header: 'Reason',
-              render: (c) => <span className="text-xs text-[#374151]">{c.reason}</span>,
-            },
-            {
-              key: 'status',
-              header: 'Status',
-              render: (c) => (
-                <StatusBadge label={c.status} tone={getWorkflowStatusTone(c.status)} />
-              ),
-            },
-            {
-              key: 'actions',
-              header: 'Decision',
-              align: 'right',
-              render: (c) =>
-                c.status === 'PENDING' ? (
-                  <div className="flex justify-end gap-2">
-                    <Button size="sm" onClick={() => void handleApproveCancellation(c)}>
-                      Approve
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="danger"
-                      onClick={() => {
-                        setRejectingCancel(c);
-                        setRejectNote('');
-                      }}
-                    >
-                      Reject
-                    </Button>
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-xs">
+            <p className="text-sm text-[#4B5563]">
+              Showing {filteredCancellations.length} cancellation request(s)
+            </p>
+            <select
+              aria-label="Filter cancellation requests by status"
+              value={cancelStatusFilter}
+              onChange={(e) => {
+                setCancelStatusFilter(e.target.value as 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED');
+                setCancelPage(1);
+              }}
+              className="sk-select"
+            >
+              <option value="ALL">All Statuses</option>
+              <option value="PENDING">Pending Review</option>
+              <option value="APPROVED">Approved</option>
+              <option value="REJECTED">Rejected</option>
+            </select>
+          </div>
+          <DataTable
+            columns={[
+              {
+                key: 'order',
+                header: 'Order / Customer',
+                render: (c) => (
+                  <div>
+                    <p className="font-semibold text-[#111827]">{c.orderNumber}</p>
+                    <p className="text-xs text-[#4B5563]">{c.customerName} • {c.customerEmail}</p>
                   </div>
-                ) : (
-                  <span className="text-xs text-[#6B7280]">{c.adminNote || 'Reviewed'}</span>
                 ),
-            },
-          ]}
-          data={cancellations}
-          rowKey={(c) => c.id}
-          emptyMessage="No cancellation requests submitted yet."
-        />
+              },
+              {
+                key: 'reason',
+                header: 'Reason',
+                render: (c) => <span className="text-xs text-[#374151]">{c.reason}</span>,
+              },
+              {
+                key: 'status',
+                header: 'Status',
+                render: (c) => (
+                  <StatusBadge label={c.status} tone={getWorkflowStatusTone(c.status)} />
+                ),
+              },
+              {
+                key: 'actions',
+                header: 'Decision',
+                align: 'right',
+                render: (c) =>
+                  c.status === 'PENDING' ? (
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        size="sm"
+                        isLoading={approvingCancelId === c.id}
+                        disabled={Boolean(approvingCancelId)}
+                        onClick={() => void handleApproveCancellation(c)}
+                      >
+                        Approve
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        disabled={Boolean(approvingCancelId)}
+                        onClick={() => {
+                          setRejectingCancel(c);
+                          setRejectNote('');
+                        }}
+                      >
+                        Reject
+                      </Button>
+                    </div>
+                  ) : (
+                    <span className="text-xs text-[#4B5563]">{c.adminNote || 'Reviewed'}</span>
+                  ),
+              },
+            ]}
+            data={paginatedCancellations}
+            rowKey={(c) => c.id}
+            emptyMessage="No cancellation requests match the selected filter."
+          />
+          {cancelTotalPages > 1 && (
+            <Pagination
+              currentPage={safeCancelPage}
+              totalPages={cancelTotalPages}
+              onPageChange={setCancelPage}
+            />
+          )}
+        </div>
       ) : (
         <DataTable
           columns={[
@@ -410,7 +525,7 @@ export const AdminOrdersPage: React.FC = () => {
               render: (s) => (
                 <div>
                   <p className="text-sm font-medium text-[#111827]">{s.carrierName}</p>
-                  <p className="font-mono text-xs text-[#6B7280]">{s.trackingNumber}</p>
+                  <p className="font-mono text-xs text-[#4B5563]">{s.trackingNumber}</p>
                 </div>
               ),
             },
@@ -425,9 +540,26 @@ export const AdminOrdersPage: React.FC = () => {
               key: 'eta',
               header: 'Estimated Delivery',
               render: (s) => (
-                <span className="text-xs text-[#6B7280]">
+                <span className="text-xs text-[#4B5563]">
                   {s.estimatedDeliveryDate || 'Pending'}
                 </span>
+              ),
+            },
+            {
+              key: 'actions',
+              header: 'Actions',
+              align: 'right',
+              render: (s) => (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  isLoading={managingShipmentOrderId === s.orderId}
+                  disabled={Boolean(managingShipmentOrderId)}
+                  onClick={() => void handleManageShipmentOrder(s.orderId)}
+                  leftIcon={<Eye className="h-3.5 w-3.5" />}
+                >
+                  Manage Order
+                </Button>
               ),
             },
           ]}
@@ -446,17 +578,25 @@ export const AdminOrdersPage: React.FC = () => {
 
       <Modal
         isOpen={Boolean(rejectingCancel)}
-        onClose={() => setRejectingCancel(null)}
+        onClose={() => {
+          if (!isRejecting) setRejectingCancel(null);
+        }}
+        preventClose={isRejecting}
         title={`Reject Cancellation (${rejectingCancel?.orderNumber ?? ''})`}
         size="sm"
         footer={
           <>
-            <Button variant="outline" onClick={() => setRejectingCancel(null)}>
+            <Button
+              variant="outline"
+              disabled={isRejecting}
+              onClick={() => setRejectingCancel(null)}
+            >
               Cancel
             </Button>
             <Button
               variant="danger"
-              disabled={!rejectNote.trim()}
+              isLoading={isRejecting}
+              disabled={!rejectNote.trim() || isRejecting}
               onClick={() => void handleRejectCancellationConfirm()}
             >
               Reject Request
@@ -466,10 +606,11 @@ export const AdminOrdersPage: React.FC = () => {
       >
         <input
           type="text"
+          aria-label="Rejection note"
           value={rejectNote}
           onChange={(e) => setRejectNote(e.target.value)}
           placeholder="Rejection note required..."
-          className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+          className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-[#1F2937] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-indigo-100"
         />
       </Modal>
     </div>

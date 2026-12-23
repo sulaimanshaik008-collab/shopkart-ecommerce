@@ -42,6 +42,9 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
   const isLiveEdit = !IS_MOCK_MODE && Boolean(initialProduct);
 
+  const firstCategoryId = categories[0]?.id ?? '';
+  const initialProductId = initialProduct?.id ?? null;
+
   useEffect(() => {
     if (!isOpen) return;
     setError('');
@@ -69,7 +72,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       setName('');
       setSku('');
       setBrand('');
-      setCategoryId(categories[0]?.id ?? '');
+      setCategoryId(firstCategoryId);
       setPrice('');
       setOriginalPrice('');
       setStock('20');
@@ -81,7 +84,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       setIsTrending(false);
       setIsActive(true);
     }
-  }, [isOpen, initialProduct, categories]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, initialProductId, firstCategoryId]);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -134,6 +138,10 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     setIsSubmitting(true);
 
     try {
+      const trimmedPrimaryImg = imageUrl.trim();
+      const extraImages = initialProduct ? initialProduct.images.slice(1) : [];
+      const nextImages = trimmedPrimaryImg ? [trimmedPrimaryImg, ...extraImages] : extraImages;
+
       await onSubmit({
         categoryId,
         sku: trimmedSku,
@@ -145,7 +153,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
         originalPrice: numericOriginal,
         stock: isLiveEdit ? undefined : numericStock,
         lowStockThreshold: isLiveEdit ? undefined : numericThreshold,
-        images: imageUrl.trim() ? [imageUrl.trim()] : [],
+        images: nextImages,
         isFeatured,
         isTrending,
         isActive,
@@ -165,6 +173,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       onClose={() => {
         if (!isSubmitting) onClose();
       }}
+      preventClose={isSubmitting}
       title={initialProduct ? 'Edit Product' : 'Add New Product'}
       description={
         IS_MOCK_MODE
@@ -231,7 +240,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               id="product-category"
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
-              className="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-[#1F2937] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              className="sk-select w-full"
             >
               {categories.map((cat) => (
                 <option key={cat.id} value={cat.id}>

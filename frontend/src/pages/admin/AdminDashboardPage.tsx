@@ -231,8 +231,10 @@ export const AdminDashboardPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-[#111827]">Dashboard Overview</h2>
-          <p className="mt-1 text-sm text-[#6B7280]">
+          <h1 className="text-2xl font-bold text-[#111827] sm:text-[28px]">
+            Dashboard Overview
+          </h1>
+          <p className="mt-1 text-sm text-[#4B5563]">
             {IS_MOCK_MODE
               ? 'Store performance summary using Phase 1 mock data'
               : 'Live operational metrics retrieved from ShopKart Spring Boot APIs'}
@@ -253,7 +255,7 @@ export const AdminDashboardPage: React.FC = () => {
       {sectionWarnings.length > 0 && (
         <div
           role="alert"
-          className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800"
+          className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-[#92400E]"
         >
           <div className="space-y-1">
             <p className="flex items-center gap-1.5 font-semibold">
@@ -273,7 +275,7 @@ export const AdminDashboardPage: React.FC = () => {
       )}
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         <DashboardStatCard
           title="Total Customers"
           value={
@@ -285,6 +287,7 @@ export const AdminDashboardPage: React.FC = () => {
           }
           subtitle={IS_MOCK_MODE ? 'mock accounts' : 'registered customers'}
           icon={Users}
+          to="/admin/customers"
         />
         <DashboardStatCard
           title="Active Products"
@@ -301,6 +304,7 @@ export const AdminDashboardPage: React.FC = () => {
               : `${lowStockAlerts.length} low / ${outOfStockCount} out`
           }
           icon={Package}
+          to="/admin/products"
         />
         <DashboardStatCard
           title="Total Categories"
@@ -319,6 +323,7 @@ export const AdminDashboardPage: React.FC = () => {
               : undefined
           }
           icon={FolderTree}
+          to="/admin/categories"
         />
         <DashboardStatCard
           title="Total Orders"
@@ -331,6 +336,7 @@ export const AdminDashboardPage: React.FC = () => {
           }
           subtitle={`${pendingOrdersCount} pending fulfillment`}
           icon={ShoppingCart}
+          to="/admin/orders"
         />
         <DashboardStatCard
           title="Total Revenue"
@@ -339,6 +345,7 @@ export const AdminDashboardPage: React.FC = () => {
           }
           subtitle="excludes cancelled & refunded"
           icon={IndianRupee}
+          to="/admin/orders"
         />
       </div>
 
@@ -351,12 +358,14 @@ export const AdminDashboardPage: React.FC = () => {
             <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="flex items-center gap-2 text-base font-semibold text-[#111827]">
+                  <h2 className="flex items-center gap-2 text-base font-semibold text-[#111827]">
                     <BarChart3 className="h-5 w-5 text-[#4F46E5]" />
                     <span>Order Status Breakdown</span>
-                  </h3>
-                  <p className="mt-1 text-xs text-[#6B7280]">
-                    Computed from complete backend order records ({totalOrders ?? 0} total orders).
+                  </h2>
+                  <p className="mt-1 text-xs text-[#4B5563]">
+                    {!ordersComplete && totalOrders !== null && totalOrders > liveOrders.length
+                      ? `Showing status distribution for ${liveOrders.length} of ${totalOrders} orders (sampled due to safety cap).`
+                      : `Computed from complete backend order records (${totalOrders ?? 0} total orders).`}{' '}
                     6-month historical trend analytics are not exposed by the backend API.
                   </p>
                 </div>
@@ -433,29 +442,39 @@ export const AdminDashboardPage: React.FC = () => {
                 })
               )
             ) : lowStockAlerts.length === 0 ? (
-              <p className="py-8 text-center text-sm text-[#6B7280]">
+              <p className="py-8 text-center text-sm text-[#4B5563]">
                 All active products are above threshold.
               </p>
             ) : (
-              lowStockAlerts.map((item) => (
-                <div
-                  key={item.productId}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-gray-100 bg-[#F9FAFB] p-3"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-[#111827]">
-                      {item.productName}
-                    </p>
-                    <p className="text-xs text-[#6B7280]">
-                      SKU: {item.sku} • {item.quantityOnHand} left
-                    </p>
+              <>
+                {lowStockAlerts.slice(0, 6).map((item) => (
+                  <div
+                    key={item.productId}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-gray-100 bg-[#F9FAFB] p-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-[#111827]">
+                        {item.productName}
+                      </p>
+                      <p className="text-xs text-[#4B5563]">
+                        SKU: {item.sku} • {item.quantityOnHand} left
+                      </p>
+                    </div>
+                    <StatusBadge
+                      label={item.quantityOnHand <= 0 ? 'Out' : 'Low'}
+                      tone={getStockStatusTone(item.stockStatus)}
+                    />
                   </div>
-                  <StatusBadge
-                    label={item.quantityOnHand <= 0 ? 'Out' : 'Low'}
-                    tone={getStockStatusTone(item.stockStatus)}
-                  />
-                </div>
-              ))
+                ))}
+                {lowStockAlerts.length > 6 && (
+                  <p className="pt-1 text-center text-xs text-[#4B5563]">
+                    Showing 6 of {lowStockAlerts.length} alerts —{' '}
+                    <Link to="/admin/inventory" className="font-semibold text-[#4F46E5] hover:underline">
+                      view all in Inventory
+                    </Link>
+                  </p>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -464,7 +483,7 @@ export const AdminDashboardPage: React.FC = () => {
       {/* Recent Orders */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-[#111827]">Recent Orders</h3>
+          <h2 className="text-lg font-semibold text-[#111827]">Recent Orders</h2>
           <Link
             to="/admin/orders"
             className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F46E5] hover:underline"

@@ -74,17 +74,26 @@ export const OrderStatusModal: React.FC<OrderStatusModalProps> = ({
 
   const [refundReason, setRefundReason] = useState('');
   const [refundBusy, setRefundBusy] = useState(false);
+  const [confirmRefundOpen, setConfirmRefundOpen] = useState(false);
+  const [confirmStatusOpen, setConfirmStatusOpen] = useState(false);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [detailsWarning, setDetailsWarning] = useState<string | null>(null);
 
   const loadExtendedDetails = useCallback(async (orderId: string) => {
     if (IS_MOCK_MODE) {
       setShipment(null);
       setRefunds([]);
+      setDetailsLoading(false);
+      setDetailsWarning(null);
       return;
     }
+    setDetailsLoading(true);
+    setDetailsWarning(null);
     const [shipRes, refundRes] = await Promise.allSettled([
       shipmentService.getOrderShipment(orderId),
       cancellationService.getOrderRefunds(orderId),
     ]);
+    const warnings: string[] = [];
     if (shipRes.status === 'fulfilled') {
       setShipment(shipRes.value);
       if (shipRes.value) {
@@ -98,10 +107,18 @@ export const OrderStatusModal: React.FC<OrderStatusModalProps> = ({
         setEstimatedDeliveryDate('');
         setShipmentStatus('PROCESSING');
       }
+    } else {
+      warnings.push('shipment details');
     }
     if (refundRes.status === 'fulfilled') {
       setRefunds(refundRes.value);
+    } else {
+      warnings.push('refund history');
     }
+    if (warnings.length > 0) {
+      setDetailsWarning(`Could not load ${warnings.join(' and ')}.`);
+    }
+    setDetailsLoading(false);
   }, []);
 
   useEffect(() => {
@@ -114,6 +131,8 @@ export const OrderStatusModal: React.FC<OrderStatusModalProps> = ({
       setShipmentLocation('');
       setShipmentNote('');
       setRefundReason('');
+      setConfirmRefundOpen(false);
+      setConfirmStatusOpen(false);
       void loadExtendedDetails(order.id);
     }
   }, [loadExtendedDetails, order]);
@@ -163,7 +182,16 @@ export const OrderStatusModal: React.FC<OrderStatusModalProps> = ({
     }
   };
 
-  const handleInitiateRefund = async () => {
+  const hasUnsavedShipmentChanges =
+    !IS_MOCK_MODE &&
+    (carrierName !== (shipment?.carrierName ?? '') ||
+      trackingNumber !== (shipment?.trackingNumber ?? '') ||
+      estimatedDeliveryDate !== (shipment?.estimatedDeliveryDate ?? '') ||
+      shipmentStatus !== (shipment?.status ?? 'PROCESSING') ||
+      Boolean(shipmentLocation.trim()) ||
+      Boolean(shipmentNote.trim()));
+
+  const executeInitiateRefund = async () => {
     if (!order || refundBusy || IS_MOCK_MODE) return;
     setError(null);
     setWorkflowFeedback(null);
@@ -172,6 +200,7 @@ export const OrderStatusModal: React.FC<OrderStatusModalProps> = ({
       const issued = await adminService.initiateRefund(order.id, {
         reason: refundReason || 'Admin initiated order refund',
       });
+      setConfirmRefundOpen(false);
       setWorkflowFeedback(
         `Refund ${issued.refundReference} (${issued.status}${issued.simulated ? ' • Simulated' : ''}) recorded.`
       );
@@ -179,12 +208,13 @@ export const OrderStatusModal: React.FC<OrderStatusModalProps> = ({
       await onWorkflowUpdated?.();
     } catch (err) {
       setError(normalizeAxiosError(err).message);
+      setConfirmRefundOpen(false);
     } finally {
       setRefundBusy(false);
     }
   };
 
-  const handleSave = async () => {
+  const executeSaveStatus = async () => {
     if (savingRef.current || isSaving || isTerminal) return;
 
     setError(null);
@@ -192,21 +222,33 @@ export const OrderStatusModal: React.FC<OrderStatusModalProps> = ({
     setIsSaving(true);
     try {
       await onSaveStatus(order.id, status);
+      setConfirmStatusOpen(false);
       onClose();
     } catch (err) {
       setError(normalizeAxiosError(err).message);
+      setConfirmStatusOpen(false);
     } finally {
       savingRef.current = false;
       setIsSaving(false);
     }
   };
 
+  const handleSave = () => {
+    if (savingRef.current || isSaving || isTerminal) return;
+    if (!IS_MOCK_MODE && (status === 'CANCELLED' || status === 'REFUNDED') && status !== order.status) {
+      setConfirmStatusOpen(true);
+      return;
+    }
+    void executeSaveStatus();
+  };
+
   return (
     <Modal
       isOpen={Boolean(order)}
       onClose={() => {
-        if (!isSaving) onClose();
+        if (!isSaving && !refundBusy && !shipmentBusy) onClose();
       }}
+      preventClose={isSaving || refundBusy || shipmentBusy}
       title={`Manage Order ${order.orderNumber} (#${order.id})`}
       description={`Placed on ${formatDate(order.createdAt)} by ${order.customerName}`}
       size="lg"
@@ -216,7 +258,7 @@ export const OrderStatusModal: React.FC<OrderStatusModalProps> = ({
             Close
           </Button>
           <Button
-            onClick={() => void handleSave()}
+            onClick={handleSave}
             isLoading={isSaving}
             disabled={isSaving || isTerminal}
           >
@@ -226,10 +268,39 @@ export const OrderStatusModal: React.FC<OrderStatusModalProps> = ({
       }
     >
       <div className="space-y-5">
+        {detailsLoading && (
+          <p className="text-xs text-[#4B5563]">Loading shipment and refund details...</p>
+        )}
+
+        {detailsWarning && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2.5 text-xs text-[#B45309]"
+          >
+            <span>{detailsWarning}</span>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void loadExtendedDetails(order.id)}
+            >
+              Retry
+            </Button>
+          </div>
+        )}
+
+        {hasUnsavedShipmentChanges && (
+          <div
+            role="status"
+            className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2 text-xs font-medium text-[#B45309]"
+          >
+            You have unsaved manual shipment edits. Click &ldquo;Save Shipment Update&rdquo; / &ldquo;Create Manual Shipment&rdquo; to apply them before updating status.
+          </div>
+        )}
+
         {error && (
           <div
             role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-[#DC2626]"
+            className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#B91C1C]"
           >
             {error}
           </div>
@@ -238,7 +309,7 @@ export const OrderStatusModal: React.FC<OrderStatusModalProps> = ({
         {workflowFeedback && (
           <div
             role="status"
-            className="rounded-lg border border-green-200 bg-green-50 px-3.5 py-2.5 text-xs font-medium text-[#16A34A]"
+            className="rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-3.5 py-2.5 text-xs font-medium text-[#15803D]"
           >
             {workflowFeedback}
           </div>
@@ -394,14 +465,18 @@ export const OrderStatusModal: React.FC<OrderStatusModalProps> = ({
                 placeholder="e.g., BD-90817263"
               />
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-[#1F2937]">
+                <label
+                  htmlFor="admin-shipment-status"
+                  className="mb-1.5 block text-sm font-medium text-[#1F2937]"
+                >
                   Shipment Status
                 </label>
                 <select
+                  id="admin-shipment-status"
                   value={shipmentStatus}
                   disabled={!shipment}
                   onChange={(e) => setShipmentStatus(e.target.value as ShipmentStatus)}
-                  className="h-11 w-full rounded-xl border border-gray-300 bg-white px-3.5 text-sm text-[#1F2937] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-indigo-100 disabled:bg-gray-50"
+                  className="sk-select w-full disabled:bg-gray-50"
                 >
                   {SHIPMENT_STATUSES.map((st) => (
                     <option key={st} value={st}>
@@ -461,16 +536,17 @@ export const OrderStatusModal: React.FC<OrderStatusModalProps> = ({
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="text"
+                  aria-label="Refund reason"
                   value={refundReason}
                   onChange={(e) => setRefundReason(e.target.value)}
                   placeholder="Refund reason..."
-                  className="min-w-44 flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-xs"
+                  className="min-h-10 min-w-44 flex-1 rounded-xl border border-gray-300 px-3 py-1.5 text-xs focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/20"
                 />
                 <Button
                   size="sm"
                   variant="danger"
                   isLoading={refundBusy}
-                  onClick={() => void handleInitiateRefund()}
+                  onClick={() => setConfirmRefundOpen(true)}
                 >
                   Initiate Refund
                 </Button>
@@ -479,6 +555,78 @@ export const OrderStatusModal: React.FC<OrderStatusModalProps> = ({
           </div>
         )}
       </div>
+
+      <Modal
+        isOpen={confirmStatusOpen}
+        onClose={() => {
+          if (!isSaving) setConfirmStatusOpen(false);
+        }}
+        preventClose={isSaving}
+        title={`Confirm ${status} Transition?`}
+        description="Changing an order to CANCELLED or REFUNDED restores product stock and triggers backend refund state."
+        size="sm"
+        footer={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={isSaving}
+              onClick={() => setConfirmStatusOpen(false)}
+            >
+              Back
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              isLoading={isSaving}
+              onClick={() => void executeSaveStatus()}
+            >
+              Confirm {status}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-[#4B5563]">
+          Update order <strong className="text-[#111827]">{order.orderNumber}</strong> from{' '}
+          <strong>{order.status}</strong> to <strong>{status}</strong>?
+        </p>
+      </Modal>
+
+      <Modal
+        isOpen={confirmRefundOpen}
+        onClose={() => {
+          if (!refundBusy) setConfirmRefundOpen(false);
+        }}
+        preventClose={refundBusy}
+        title="Confirm Refund Initiation"
+        description="This issues a backend refund transaction against the captured payment."
+        size="sm"
+        footer={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={refundBusy}
+              onClick={() => setConfirmRefundOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              isLoading={refundBusy}
+              onClick={() => void executeInitiateRefund()}
+            >
+              Confirm Refund ({formatCurrency(order.totalAmount)})
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-[#4B5563]">
+          Refund <strong className="text-[#111827]">{formatCurrency(order.totalAmount)}</strong> for order{' '}
+          <strong className="text-[#111827]">{order.orderNumber}</strong>?
+        </p>
+      </Modal>
     </Modal>
   );
 };
