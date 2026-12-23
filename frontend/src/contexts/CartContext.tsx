@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import { CartItem, CartSummary, Product } from '../types';
 import { useAuth } from '../hooks/useAuth';
+import { useToast } from './ToastContext';
 import { IS_MOCK_MODE, normalizeAxiosError } from '../services/apiClient';
 import { cartService } from '../services/cartService';
 import {
@@ -24,7 +25,9 @@ export interface CartContextValue {
   summary: CartSummary;
   isLoading: boolean;
   isMutating: boolean;
+  isClearing?: boolean;
   mutatingProductId: string | null;
+  mutatingProductIds?: string[];
   error: string | null;
   syncError: string | null;
   addToCart: (product: Product, quantity?: number) => Promise<boolean>;
@@ -93,6 +96,7 @@ const EMPTY_SERVER_SUMMARY: CartSummary = {
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated, isLoading: authLoading, user } = useAuth();
+  const { showToast } = useToast();
   const useServerCart = !IS_MOCK_MODE && isAuthenticated && Boolean(user);
 
   const [guestItems, setGuestItems] = useState<CartItem[]>(loadGuestCart);
@@ -100,7 +104,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [serverSummary, setServerSummary] = useState<CartSummary>(EMPTY_SERVER_SUMMARY);
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [mutatingProductId, setMutatingProductId] = useState<string | null>(null);
+  const [mutatingProductIds, setMutatingProductIds] = useState<string[]>([]);
   const [isClearing, setIsClearing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -109,6 +113,18 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const syncInFlightRef = useRef<Promise<void> | null>(null);
   const syncedUserIdRef = useRef<string | null>(null);
   const mutatingIdsRef = useRef<Set<string>>(new Set());
+
+  const beginProductMutation = useCallback((productId: string) => {
+    mutatingIdsRef.current.add(productId);
+    setMutatingProductIds((prev) => (prev.includes(productId) ? prev : [...prev, productId]));
+  }, []);
+
+  const endProductMutation = useCallback((productId: string) => {
+    mutatingIdsRef.current.delete(productId);
+    if (isMountedRef.current) {
+      setMutatingProductIds((prev) => prev.filter((id) => id !== productId));
+    }
+  }, []);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -147,6 +163,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const failedItems: CartItem[] = [];
             const failureReasons: string[] = [];
 
+            let mergedCount = 0;
             for (const guestItem of currentGuest) {
               const isValidNumericId = /^\d+$/.test(guestItem.product.id);
               if (!isValidNumericId || guestItem.quantity < 1) {
@@ -157,6 +174,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
                   guestItem.product.id,
                   guestItem.quantity
                 );
+                mergedCount += 1;
               } catch (err) {
                 const apiErr = normalizeAxiosError(err);
                 failedItems.push(guestItem);
@@ -171,6 +189,11 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 setSyncError(
                   `Some guest cart items could not be merged: ${failureReasons.join(' | ')}`
                 );
+              } else if (mergedCount > 0) {
+                showToast({
+                  tone: 'success',
+                  message: `Synced ${mergedCount} saved ${mergedCount === 1 ? 'item' : 'items'} from your guest bag.`,
+                });
               }
             }
           }
@@ -195,7 +218,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       syncInFlightRef.current = task;
       return task;
     },
-    []
+    [showToast]
   );
 
   useEffect(() => {
@@ -289,8 +312,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return false;
       }
 
-      mutatingIdsRef.current.add(product.id);
-      setMutatingProductId(product.id);
+      beginProductMutation(product.id);
       try {
         const updated = await cartService.addItem(product.id, quantity);
         if (isMountedRef.current) {
@@ -304,13 +326,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         return false;
       } finally {
-        mutatingIdsRef.current.delete(product.id);
-        if (isMountedRef.current) {
-          setMutatingProductId((prev) => (prev === product.id ? null : prev));
-        }
+        endProductMutation(product.id);
       }
     },
-    [useServerCart, guestItems, serverItems, updateGuestCart]
+    [useServerCart, guestItems, serverItems, updateGuestCart, beginProductMutation, endProductMutation]
   );
 
   const removeFromCart = useCallback(
@@ -325,8 +344,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return false;
       }
 
-      mutatingIdsRef.current.add(productId);
-      setMutatingProductId(productId);
+      beginProductMutation(productId);
       try {
         const updated = await cartService.removeItem(productId);
         if (isMountedRef.current) {
@@ -340,13 +358,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         return false;
       } finally {
-        mutatingIdsRef.current.delete(productId);
-        if (isMountedRef.current) {
-          setMutatingProductId((prev) => (prev === productId ? null : prev));
-        }
+        endProductMutation(productId);
       }
     },
-    [useServerCart, updateGuestCart]
+    [useServerCart, updateGuestCart, beginProductMutation, endProductMutation]
   );
 
   const updateQuantity = useCallback(
@@ -386,8 +401,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return false;
       }
 
-      mutatingIdsRef.current.add(productId);
-      setMutatingProductId(productId);
+      beginProductMutation(productId);
       try {
         const updated = await cartService.updateItemQuantity(productId, quantity);
         if (isMountedRef.current) {
@@ -401,13 +415,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         return false;
       } finally {
-        mutatingIdsRef.current.delete(productId);
-        if (isMountedRef.current) {
-          setMutatingProductId((prev) => (prev === productId ? null : prev));
-        }
+        endProductMutation(productId);
       }
     },
-    [useServerCart, guestItems, serverItems, removeFromCart, updateGuestCart]
+    [useServerCart, guestItems, serverItems, removeFromCart, updateGuestCart, beginProductMutation, endProductMutation]
   );
 
   const clearCart = useCallback(async (): Promise<boolean> => {
@@ -463,13 +474,17 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setError(null);
   }, []);
 
+  const mutatingProductId = mutatingProductIds[0] ?? null;
+
   const value = useMemo<CartContextValue>(
     () => ({
       items: activeItems,
       summary: activeSummary,
       isLoading,
-      isMutating: mutatingProductId !== null || isClearing,
+      isMutating: mutatingProductIds.length > 0 || isClearing,
+      isClearing,
       mutatingProductId,
+      mutatingProductIds,
       error,
       syncError,
       addToCart,
@@ -485,6 +500,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       activeItems,
       activeSummary,
       isLoading,
+      mutatingProductIds,
       mutatingProductId,
       isClearing,
       error,

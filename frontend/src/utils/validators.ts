@@ -11,5 +11,7 @@ export function isRequired(value: string): boolean {
 }
 
 export function isValidPhone(phone: string): boolean {
-  return /^[+\d\s()-]{7,20}$/.test(phone.trim());
+  const trimmed = phone.trim();
+  const digits = trimmed.replace(/\D/g, '');
+  return /^[+\d\s()-]{7,20}$/.test(trimmed) && digits.length >= 7 && digits.length <= 15;
 }

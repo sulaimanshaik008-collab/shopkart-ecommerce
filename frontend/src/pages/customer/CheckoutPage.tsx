@@ -92,11 +92,21 @@ export const CheckoutPage: React.FC = () => {
   const [email, setEmail] = useState(user?.email || '');
   const [phone, setPhone] = useState(user?.phone || '');
   const [street, setStreet] = useState(user?.defaultAddress?.street || '');
+  const [addressLine2, setAddressLine2] = useState(user?.defaultAddress?.addressLine2 || '');
   const [city, setCity] = useState(user?.defaultAddress?.city || '');
   const [state, setState] = useState(user?.defaultAddress?.state || '');
   const [postalCode, setPostalCode] = useState(user?.defaultAddress?.postalCode || '');
   const [country, setCountry] = useState(user?.defaultAddress?.country || 'India');
+  const [saveToAddressBook, setSaveToAddressBook] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('CARD_DEMO');
+
+  const scrollToTopSafe = useCallback(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
+  }, []);
 
   const [errors, setErrors] = useState<CheckoutFormErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -115,6 +125,7 @@ export const CheckoutPage: React.FC = () => {
       setFullName(addr.recipientName || user?.name || '');
       setPhone(addr.phone || user?.phone || '');
       setStreet(addr.street || '');
+      setAddressLine2(addr.addressLine2 || '');
       setCity(addr.city || '');
       setState(addr.state || '');
       setPostalCode(addr.postalCode || '');
@@ -183,6 +194,7 @@ export const CheckoutPage: React.FC = () => {
     setFullName(user?.name || '');
     setPhone(user?.phone || '');
     setStreet('');
+    setAddressLine2('');
     setCity('');
     setState('');
     setPostalCode('');
@@ -213,12 +225,12 @@ export const CheckoutPage: React.FC = () => {
     return (
       <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
         <div className="rounded-3xl border border-gray-200 bg-white p-8 text-center shadow-xs sm:p-10">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-50 text-[#16A34A]">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#F0FDF4] text-[#15803D]">
             <CheckCircle2 className="h-9 w-9" />
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            <span className="inline-block rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#4F46E5]">
+            <span className="inline-block rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#4338CA]">
               {IS_MOCK_MODE ? 'Demo Order Confirmation' : `Order #${confirmedOrder.id} Confirmed`}
             </span>
             <StatusBadge
@@ -330,7 +342,7 @@ export const CheckoutPage: React.FC = () => {
       setPendingGatewayOrder(null);
       setGatewaySession(null);
       setConfirmedOrder(updated);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollToTopSafe();
     } catch (err) {
       setGatewayError(normalizeAxiosError(err).message);
       setGatewayFailed(true);
@@ -377,95 +389,184 @@ export const CheckoutPage: React.FC = () => {
     }
   };
 
-  if (pendingGatewayOrder && gatewaySession) {
+  if (pendingGatewayOrder && !gatewaySession) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
-        <div className="rounded-3xl border border-gray-200 bg-white p-8 shadow-xs sm:p-10">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 pb-4">
-            <div>
-              <h1 className="text-xl font-bold text-[#111827] sm:text-2xl">
-                {gatewaySession.sandboxMode
-                  ? 'Payment Gateway (Sandbox Test Mode)'
-                  : 'Complete Razorpay Payment'}
-              </h1>
-              <p className="mt-1 text-xs text-[#6B7280]">
-                Order {pendingGatewayOrder.orderNumber} • Gateway Order{' '}
-                {gatewaySession.gatewayOrderId}
-              </p>
-            </div>
-            <StatusBadge
-              label={gatewayFailed ? 'FAILED' : 'PENDING PAYMENT'}
-              tone={gatewayFailed ? 'error' : 'warning'}
-            />
-          </div>
-
-          <div className="mt-5 rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-xs text-indigo-900">
-            <p className="font-semibold">
-              {gatewaySession.sandboxMode
-                ? 'Sandbox Mode Active (RAZORPAY_KEY_ID not configured)'
-                : `Live Provider: ${gatewaySession.provider}`}
-            </p>
-            <p className="mt-1">
-              Completion calls the backend HMAC-SHA256 verification endpoint against the
-              authoritative INR total before capturing payment.
-            </p>
-          </div>
-
+      <div className="sk-page-container py-14">
+        <div className="mx-auto max-w-2xl rounded-3xl border border-gray-200 bg-white p-8 shadow-xs">
+          <h1 className="text-xl font-bold text-[#111827] sm:text-2xl">
+            Order {pendingGatewayOrder.orderNumber} Created — Payment Initialization Needed
+          </h1>
+          <p className="mt-2 text-sm text-[#4B5563]">
+            Your order was saved and your cart was cleared, but the payment gateway session could not start yet. Retry payment below or manage this order later from My Account.
+          </p>
           {gatewayError && (
             <div
               role="alert"
-              className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-[#DC2626]"
+              className="mt-4 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#B91C1C]"
             >
               {gatewayError}
             </div>
           )}
-
-          <dl className="mt-5 space-y-2 rounded-xl border border-gray-200 p-4 text-xs">
-            <div className="flex justify-between">
-              <dt className="text-[#6B7280]">Order Number</dt>
-              <dd className="font-semibold text-[#111827]">{pendingGatewayOrder.orderNumber}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-[#6B7280]">Gateway Order ID</dt>
-              <dd className="font-mono text-[#111827]">{gatewaySession.gatewayOrderId}</dd>
-            </div>
-            <div className="flex justify-between border-t border-gray-100 pt-2 text-sm font-bold text-[#111827]">
-              <dt>Payable Amount</dt>
-              <dd>{formatCurrency(gatewaySession.amount, gatewaySession.currency)}</dd>
-            </div>
-          </dl>
-
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-2">
-              {gatewaySession.sandboxMode && !gatewayFailed && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void handleSimulateGatewayFailure()}
-                  disabled={gatewayBusy}
-                >
-                  Simulate Failed Payment
-                </Button>
-              )}
-              <Link to="/account">
-                <Button variant="outline" disabled={gatewayBusy}>
-                  Pay Later in My Account
-                </Button>
-              </Link>
+            <Link
+              to="/account"
+              onClick={(e) => {
+                if (gatewayBusy) e.preventDefault();
+              }}
+            >
+              <Button variant="outline" disabled={gatewayBusy}>
+                Pay Later in My Account
+              </Button>
+            </Link>
+            <Button onClick={() => void handleRetryGatewaySession()} isLoading={gatewayBusy}>
+              Retry Gateway Session
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (pendingGatewayOrder && gatewaySession) {
+    return (
+      <div className="sk-page-container py-14">
+        <div className="mx-auto grid max-w-5xl grid-cols-1 gap-8 lg:grid-cols-12">
+          <div className="rounded-3xl border border-gray-200 bg-white p-8 shadow-xs sm:p-10 lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 pb-4">
+              <div>
+                <h1 className="text-xl font-bold text-[#111827] sm:text-2xl">
+                  {gatewaySession.sandboxMode
+                    ? 'Payment Gateway (Sandbox Test Mode)'
+                    : 'Complete Razorpay Payment'}
+                </h1>
+                <p className="mt-1 break-all text-xs text-[#4B5563]">
+                  Order {pendingGatewayOrder.orderNumber} • Gateway Order{' '}
+                  {gatewaySession.gatewayOrderId}
+                </p>
+              </div>
+              <StatusBadge
+                label={gatewayFailed ? 'FAILED' : 'PENDING PAYMENT'}
+                tone={gatewayFailed ? 'error' : 'warning'}
+              />
             </div>
 
-            <div>
-              {gatewayFailed ? (
-                <Button onClick={() => void handleRetryGatewaySession()} isLoading={gatewayBusy}>
-                  Retry Gateway Session
-                </Button>
-              ) : gatewaySession.sandboxMode ? (
-                <Button onClick={() => void handleCompleteSandboxPayment()} isLoading={gatewayBusy}>
-                  Complete Verified Test Payment
-                </Button>
-              ) : null}
+            <div className="mt-5 rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-xs text-indigo-900">
+              <p className="font-semibold">
+                {gatewaySession.sandboxMode
+                  ? 'Sandbox Mode Active (RAZORPAY_KEY_ID not configured)'
+                  : `Live Provider: ${gatewaySession.provider}`}
+              </p>
+              <p className="mt-1">
+                Completion calls the backend HMAC-SHA256 verification endpoint against the
+                authoritative INR total before capturing payment.
+              </p>
+            </div>
+
+            {gatewayError && (
+              <div
+                role="alert"
+                className="mt-4 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#B91C1C]"
+              >
+                {gatewayError}
+              </div>
+            )}
+
+            <dl className="mt-5 space-y-2 rounded-xl border border-gray-200 p-4 text-xs">
+              <div className="flex justify-between gap-3">
+                <dt className="text-[#4B5563]">Order Number</dt>
+                <dd className="font-semibold text-[#111827]">{pendingGatewayOrder.orderNumber}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="shrink-0 text-[#4B5563]">Gateway Order ID</dt>
+                <dd className="break-all text-right font-mono text-[#111827]">
+                  {gatewaySession.gatewayOrderId}
+                </dd>
+              </div>
+              <div className="flex justify-between border-t border-gray-100 pt-2 text-sm font-bold text-[#111827]">
+                <dt>Payable Amount</dt>
+                <dd>{formatCurrency(gatewaySession.amount, gatewaySession.currency)}</dd>
+              </div>
+            </dl>
+
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-2">
+                {gatewaySession.sandboxMode && !gatewayFailed && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void handleSimulateGatewayFailure()}
+                    disabled={gatewayBusy}
+                  >
+                    Simulate Failed Payment
+                  </Button>
+                )}
+                <Link
+                  to="/account"
+                  onClick={(e) => {
+                    if (gatewayBusy) e.preventDefault();
+                  }}
+                >
+                  <Button variant="outline" disabled={gatewayBusy}>
+                    Pay Later in My Account
+                  </Button>
+                </Link>
+              </div>
+
+              <div>
+                {gatewayFailed ? (
+                  <Button onClick={() => void handleRetryGatewaySession()} isLoading={gatewayBusy}>
+                    Retry Gateway Session
+                  </Button>
+                ) : gatewaySession.sandboxMode ? (
+                  <Button onClick={() => void handleCompleteSandboxPayment()} isLoading={gatewayBusy}>
+                    Complete Verified Test Payment
+                  </Button>
+                ) : (
+                  <p className="text-xs font-medium text-[#4B5563]">
+                    Complete verification in your gateway window or review status in My Account.
+                  </p>
+                )}
+              </div>
             </div>
           </div>
+
+          <aside className="rounded-3xl border border-gray-200 bg-white p-6 shadow-xs lg:col-span-5">
+            <h2 className="text-lg font-bold text-[#111827]">Order Summary</h2>
+            <ul className="mt-4 divide-y divide-gray-100 text-sm">
+              {pendingGatewayOrder.items.map((item) => (
+                <li key={item.productId} className="flex justify-between gap-3 py-2.5">
+                  <span className="text-[#1F2937]">
+                    {item.productName} × {item.quantity}
+                  </span>
+                  <span className="font-semibold text-[#111827]">
+                    {formatCurrency(item.lineTotal, gatewaySession.currency)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <dl className="mt-4 space-y-2 border-t border-gray-200 pt-4 text-sm">
+              <div className="flex justify-between text-[#4B5563]">
+                <dt>Subtotal</dt>
+                <dd>{formatCurrency(pendingGatewayOrder.subtotal, gatewaySession.currency)}</dd>
+              </div>
+              <div className="flex justify-between text-[#4B5563]">
+                <dt>Shipping</dt>
+                <dd>
+                  {pendingGatewayOrder.shippingFee === 0
+                    ? 'Free'
+                    : formatCurrency(pendingGatewayOrder.shippingFee, gatewaySession.currency)}
+                </dd>
+              </div>
+              <div className="flex justify-between text-[#4B5563]">
+                <dt>GST (18%)</dt>
+                <dd>{formatCurrency(pendingGatewayOrder.taxAmount, gatewaySession.currency)}</dd>
+              </div>
+              <div className="flex justify-between border-t border-gray-200 pt-3 text-base font-bold text-[#111827]">
+                <dt>Order Total</dt>
+                <dd>{formatCurrency(pendingGatewayOrder.totalAmount, gatewaySession.currency)}</dd>
+              </div>
+            </dl>
+          </aside>
         </div>
       </div>
     );
@@ -579,33 +680,53 @@ export const CheckoutPage: React.FC = () => {
 
         await clearCart();
         setConfirmedOrder(order);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        scrollToTopSafe();
         return;
       }
 
       const useGatewayCheckout = paymentMethod !== 'COD_DEMO';
+      const shippingAddressPayload = {
+        recipientName: fullName.trim(),
+        phone: phone.trim(),
+        street: street.trim(),
+        addressLine2: addressLine2.trim() || undefined,
+        city: city.trim(),
+        state: state.trim(),
+        postalCode: postalCode.trim(),
+        country: country.trim(),
+      };
       const createdOrder = await checkoutService.placeOrder({
         shippingAddressId: addressMode === 'saved' ? selectedAddressId : null,
-        shippingAddress: {
-          recipientName: fullName.trim(),
-          phone: phone.trim(),
-          street: street.trim(),
-          city: city.trim(),
-          state: state.trim(),
-          postalCode: postalCode.trim(),
-          country: country.trim(),
-        },
+        shippingAddress: shippingAddressPayload,
         paymentMethod,
         useCartItems: true,
         gatewayCheckout: useGatewayCheckout,
       });
 
+      if (addressMode === 'custom' && saveToAddressBook) {
+        try {
+          await addressService.createAddress({
+            ...shippingAddressPayload,
+            addressType: 'HOME',
+          });
+        } catch {
+          // Order already succeeded; address save failure should not fail checkout
+        }
+      }
+
       if (useGatewayCheckout) {
-        const session = await paymentService.createGatewayOrder(createdOrder.id, paymentMethod);
-        setPendingGatewayOrder(createdOrder);
-        setGatewaySession(session);
-        setGatewayError(null);
-        setGatewayFailed(false);
+        try {
+          const session = await paymentService.createGatewayOrder(createdOrder.id, paymentMethod);
+          setPendingGatewayOrder(createdOrder);
+          setGatewaySession(session);
+          setGatewayError(null);
+          setGatewayFailed(false);
+        } catch (gatewayErr) {
+          setPendingGatewayOrder(createdOrder);
+          setGatewaySession(null);
+          setGatewayFailed(true);
+          setGatewayError(normalizeAxiosError(gatewayErr).message);
+        }
         await refreshCart();
         void reloadCatalog();
         return;
@@ -614,7 +735,7 @@ export const CheckoutPage: React.FC = () => {
       await refreshCart();
       void reloadCatalog();
       setConfirmedOrder(createdOrder);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollToTopSafe();
     } catch (err) {
       const normalized = normalizeAxiosError(err);
       const mappedFields = mapBackendFieldErrors(normalized.fieldErrors);
@@ -629,21 +750,43 @@ export const CheckoutPage: React.FC = () => {
   };
 
   return (
-    <div className="w-full px-4 py-10 sm:px-6 lg:px-10">
+    <div className="sk-page-container py-10">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 pb-5">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-[#111827] sm:text-[34px]">
             Checkout
           </h1>
-          <p className="mt-1 text-sm text-[#6B7280]">
+          <p className="mt-1 text-sm text-[#4B5563]">
             Complete your delivery details and select a payment method.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-600/20">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFFBEB] px-3 py-1 text-xs font-semibold text-[#B45309] ring-1 ring-[#B45309]/20">
           <Lock className="h-3.5 w-3.5" />
           Demo Payment Flow (No Real Charge)
         </span>
       </div>
+
+      {/* Step Indicator */}
+      <ol aria-label="Checkout steps" className="mt-6 grid grid-cols-3 gap-2 text-xs font-semibold">
+        <li className="flex items-center gap-2 rounded-xl border border-[#4F46E5] bg-[#EEF2FF] px-3 py-2 text-[#4338CA]">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#4F46E5] text-white">
+            1
+          </span>
+          <span className="truncate">Address &amp; Payment</span>
+        </li>
+        <li className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-[#4B5563]">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gray-200 text-[#1F2937]">
+            2
+          </span>
+          <span className="truncate">Verification</span>
+        </li>
+        <li className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-[#4B5563]">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gray-200 text-[#1F2937]">
+            3
+          </span>
+          <span className="truncate">Confirmation</span>
+        </li>
+      </ol>
 
       {cartSyncError && (
         <div
@@ -780,6 +923,8 @@ export const CheckoutPage: React.FC = () => {
                 <Input
                   label="Recipient Full Name"
                   required
+                  disabled={isSubmitting}
+                  autoComplete="name"
                   value={fullName}
                   onChange={handleAddressFieldChange(setFullName, 'fullName')}
                   error={errors.fullName}
@@ -790,6 +935,8 @@ export const CheckoutPage: React.FC = () => {
                 label="Email Address"
                 type="email"
                 required
+                disabled={isSubmitting}
+                autoComplete="email"
                 value={email}
                 readOnly={!IS_MOCK_MODE}
                 onChange={(e) => setEmail(e.target.value)}
@@ -800,12 +947,14 @@ export const CheckoutPage: React.FC = () => {
                     : undefined
                 }
                 placeholder="you@example.com"
-                className={!IS_MOCK_MODE ? 'bg-gray-50 text-[#6B7280]' : ''}
+                className={!IS_MOCK_MODE ? 'bg-gray-50 text-[#4B5563]' : ''}
               />
               <Input
                 label="Phone Number"
                 type="tel"
                 required
+                disabled={isSubmitting}
+                autoComplete="tel"
                 value={phone}
                 onChange={handleAddressFieldChange(setPhone, 'phone')}
                 error={errors.phone}
@@ -815,15 +964,29 @@ export const CheckoutPage: React.FC = () => {
                 <Input
                   label="Street Address"
                   required
+                  disabled={isSubmitting}
+                  autoComplete="address-line1"
                   value={street}
                   onChange={handleAddressFieldChange(setStreet, 'street')}
                   error={errors.street}
                   placeholder="742 Market Street, Apt 5B"
                 />
               </div>
+              <div className="sm:col-span-2">
+                <Input
+                  label="Apartment / Suite / Landmark (Optional)"
+                  disabled={isSubmitting}
+                  autoComplete="address-line2"
+                  value={addressLine2}
+                  onChange={(e) => setAddressLine2(e.target.value)}
+                  placeholder="Floor, building, or nearby landmark"
+                />
+              </div>
               <Input
                 label="City"
                 required
+                disabled={isSubmitting}
+                autoComplete="address-level2"
                 value={city}
                 onChange={handleAddressFieldChange(setCity, 'city')}
                 error={errors.city}
@@ -832,6 +995,8 @@ export const CheckoutPage: React.FC = () => {
               <Input
                 label="State / Province"
                 required
+                disabled={isSubmitting}
+                autoComplete="address-level1"
                 value={state}
                 onChange={handleAddressFieldChange(setState, 'state')}
                 error={errors.state}
@@ -840,6 +1005,8 @@ export const CheckoutPage: React.FC = () => {
               <Input
                 label="Postal Code"
                 required
+                disabled={isSubmitting}
+                autoComplete="postal-code"
                 value={postalCode}
                 onChange={handleAddressFieldChange(setPostalCode, 'postalCode')}
                 error={errors.postalCode}
@@ -848,6 +1015,8 @@ export const CheckoutPage: React.FC = () => {
               <Input
                 label="Country"
                 required
+                disabled={isSubmitting}
+                autoComplete="country-name"
                 value={country}
                 onChange={handleAddressFieldChange(setCountry, 'country')}
                 error={errors.country}
@@ -855,12 +1024,27 @@ export const CheckoutPage: React.FC = () => {
               />
             </div>
 
+            {!IS_MOCK_MODE && addressMode === 'custom' && (
+              <label className="mt-4 flex cursor-pointer items-center gap-2 text-xs font-medium text-[#1F2937]">
+                <input
+                  type="checkbox"
+                  disabled={isSubmitting}
+                  checked={saveToAddressBook}
+                  onChange={(e) => setSaveToAddressBook(e.target.checked)}
+                  className="h-4 w-4 rounded border-gray-300 text-[#4F46E5] focus:ring-[#4F46E5]"
+                />
+                <span>Save this delivery address to my address book</span>
+              </label>
+            )}
+
             {!IS_MOCK_MODE && (
-              <p className="mt-3 flex items-center gap-1.5 text-xs text-[#6B7280]">
+              <p className="mt-3 flex items-center gap-1.5 text-xs text-[#4B5563]">
                 <MapPin className="h-3.5 w-3.5 shrink-0 text-[#4F46E5]" />
                 <span>
                   {addressMode === 'saved' && selectedAddressId
-                    ? 'Delivering to your selected saved address. Editing fields below submits a custom address for this order.'
+                    ? 'Delivering to your selected saved address. Editing fields above submits a custom address for this order.'
+                    : saveToAddressBook
+                    ? 'This delivery address will also be saved to your address book.'
                     : 'Custom delivery addresses entered here are stored on this order only.'}
                 </span>
               </p>
